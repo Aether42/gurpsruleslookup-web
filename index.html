@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GURPS Rules Lookup</title>
+<meta name="description" content="Find the book and page for any GURPS 4th Edition rule.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A1730; --panel: #102142; --panel2: #12264A; --pop: #0E1E3D;
+    --line: #22396A; --edge: #2B4A82; --field: #3A5C99; --chip: #24427A;
+    --text: #FFFFFF; --soft: #C9D6EE; --muted: #8FA3C8; --gold: #F2C46D;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  a { color: var(--gold); } a:hover { color: #FFE2A8; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; }
+  header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 56px 0 32px; }
+  h1 { margin: 0; font-family: Cinzel, Georgia, serif; font-weight: 800; font-size: clamp(36px, 7vw, 76px); letter-spacing: .04em; line-height: 1.05; }
+  .tag { margin: 0; font-size: 18px; color: var(--soft); max-width: 640px; line-height: 1.5; }
+  .notice { display: flex; gap: 16px; align-items: flex-start; background: var(--panel2); border: 1px solid var(--edge); border-radius: 12px; padding: 20px 24px; margin-bottom: 28px; }
+  .notice h2 { margin: 0 0 6px; font-size: 17px; }
+  .notice p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--soft); }
+  .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items: start; }
+  .field { display: flex; flex-direction: column; gap: 8px; position: relative; }
+  .lbl { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  input[type=text], input[type=search] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 10px; }
+  input::placeholder { color: var(--muted); }
+  #rule { height: 48px; padding: 0 14px; font-size: 16px; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .ms-btn { min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--field); background: var(--bg); color: var(--text); font: inherit; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; cursor: pointer; width: 100%; }
+  .ms-btn[aria-expanded=true] { border-color: var(--gold); }
+  .ms-btn .ph { color: var(--muted); font-size: 16px; }
+  .ms-btn .caret { margin-left: auto; color: var(--gold); }
+  .chip { background: var(--chip); border-radius: 6px; padding: 4px 8px; font-size: 14px; }
+  .pop { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 10; background: var(--pop); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.5); padding: 10px; }
+  .pop[hidden] { display: none; }
+  .pop input { width: 100%; height: 38px; padding: 0 10px; font-size: 14px; border-color: var(--edge); margin-bottom: 6px; }
+  .pop-actions { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 4px 6px; }
+  .linkbtn { background: none; border: none; color: var(--gold); font: inherit; cursor: pointer; padding: 2px; }
+  .opts { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; }
+  .opts label { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 6px; font-size: 15px; cursor: pointer; }
+  .opts label:hover { background: var(--panel2); }
+  .opts input { width: 18px; height: 18px; accent-color: var(--gold); flex: none; }
+  .opts .count { margin-left: auto; color: var(--muted); font-size: 13px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 22px; }
+  .seg-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .seg { display: flex; background: var(--bg); border: 1px solid var(--field); border-radius: 10px; padding: 4px; gap: 4px; }
+  .seg button { height: 40px; padding: 0 16px; border-radius: 7px; border: none; font: inherit; font-size: 15px; cursor: pointer; background: transparent; color: var(--text); }
+  .seg button[aria-pressed=true] { background: var(--gold); color: var(--bg); font-weight: 700; }
+  .btn { height: 48px; padding: 0 22px; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; border: 1px solid var(--field); background: transparent; color: var(--text); }
+  .btn.primary { border: none; background: var(--gold); color: var(--bg); font-weight: 700; padding: 0 32px; }
+  .results { margin-top: 36px; display: flex; flex-direction: column; gap: 14px; }
+  .rhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .rhead h2 { margin: 0; font-size: 22px; }
+  .summary { font-size: 14px; color: var(--soft); }
+  .tbox { overflow-x: auto; border: 1px solid var(--edge); border-radius: 12px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; font-size: 15px; }
+  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: var(--panel2); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); position: sticky; top: 0; }
+  thead th button { all: unset; cursor: pointer; }
+  thead th button:focus-visible { outline: 2px solid var(--gold); }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
+  tbody tr:hover > * { background: var(--panel2); }
+  tbody th { font-weight: 600; }
+  td.cat { color: var(--soft); } td.pg { text-align: right; white-space: nowrap; }
+  td.ref { color: var(--gold); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+  .df { display: inline-block; margin-left: 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; background: var(--gold); color: var(--bg); border-radius: 4px; padding: 2px 6px; vertical-align: 2px; }
+  tr.divider td { background: var(--bg); color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; padding: 10px 18px; }
+  tbody tr.divider:hover td { background: var(--bg); }
+  .empty { padding: 40px 20px; text-align: center; color: var(--soft); border: 1px dashed var(--edge); border-radius: 12px; }
+  .more { align-self: center; }
+  footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: #A9BBDD; text-align: center; }
+  footer p { margin: 0 0 6px; }
+  @media (max-width: 600px) { .panel { padding: 18px; } .notice { padding: 16px; } .bar > div { width: 100%; } .bar .btn { flex: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#F2C46D" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18z"/><path d="M8 18l24 14 24-14M32 32v28"/><circle cx="20" cy="28" r="2.5" fill="#F2C46D"/><circle cx="44" cy="28" r="2.5" fill="#F2C46D"/><circle cx="32" cy="16" r="2.5" fill="#F2C46D"/></svg>
+    <h1>GURPS Rules Lookup</h1>
+    <p class="tag" id="tagline">Find where any rule lives across GURPS 4th Edition books and supplements.</p>
+  </header>
+
+  <section class="notice">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F2C46D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+    <div>
+      <h2>This tool tells you where to look — not what it says.</h2>
+      <p>Search results give only the book, page and reference code for each rule. No rules text or other copyrighted material is reproduced here. If a result points to a book you don't own yet, please support the game and pick up the PDF from <a href="https://warehouse23.com" target="_blank" rel="noopener">Warehouse 23</a>.</p>
+    </div>
+  </section>
+
+  <form class="panel" id="form" autocomplete="off">
+    <div class="fields">
+      <div class="field">
+        <label class="lbl" for="rule">Rule</label>
+        <input id="rule" type="text" placeholder="e.g. Feint, Rapid Strike, Fright Check">
+      </div>
+      <div class="field" id="ms-cat"><span class="lbl" id="ms-cat-l">Category</span></div>
+      <div class="field" id="ms-book"><span class="lbl" id="ms-book-l">Book</span></div>
+    </div>
+    <div class="bar">
+      <div class="seg-wrap">
+        <span class="lbl" id="df-l">Dungeon Fantasy RPG</span>
+        <div class="seg" role="group" aria-labelledby="df-l">
+          <button type="button" data-mode="all" aria-pressed="true">All records</button>
+          <button type="button" data-mode="only" aria-pressed="false">DFRPG only</button>
+          <button type="button" data-mode="none" aria-pressed="false">Exclude DFRPG</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px">
+        <button type="button" class="btn" id="clear">Clear</button>
+        <button type="submit" class="btn primary">Search</button>
+      </div>
+    </div>
+  </form>
+
+  <section class="results" aria-live="polite">
+    <div class="rhead"><h2 id="count">Loading the database…</h2><span class="summary" id="summary"></span></div>
+    <div id="out"></div>
+    <button type="button" class="btn more" id="more" hidden>Show more</button>
+  </section>
+
+  <footer>
+    <p>A community project by Tuvulu, with stefanleng (Foundry VTT module) and richard_wilkes (GCS integration).</p>
+    <p>GURPS is a trademark of Steve Jackson Games. This site is not affiliated with or endorsed by Steve Jackson Games.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // The database lives in Stefan's GitHub repository, so updates there show up here automatically
+  // (GitHub caches the file for about 5 minutes). A gurps_rules.json placed next to this page is a backup.
+  const DATA_SOURCES = [
+    'https://raw.githubusercontent.com/StefanLeng/GURPSRulesLookup/master/src/assets/gurps_rules.json',
+    'gurps_rules.json'
+  ];
+  const DATA_URL = 'gurps_rules.json';
+  const PAGE_SIZE = 200;
+  const DF = 'DFRPG';
+  let DB = [], results = [], shown = 0, mode = 'all';
+  let sortKey = 'Book', sortDir = 1;
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, kids = []) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+    }
+    for (const c of [].concat(kids)) if (c != null) n.append(c);
+    return n;
+  };
+
+  /* ---------- multi-select dropdown ---------- */
+  function MultiSelect(host, labelId, noun, options) {
+    const sel = new Set();
+    const id = host.id;
+    const btn = el('button', { type: 'button', class: 'ms-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-labelledby': labelId + ' ' + id + '-b', id: id + '-b' });
+    const filter = el('input', { type: 'search', placeholder: `Type to filter ${options.length} ${noun}…`, 'aria-label': `Filter ${noun}` });
+    const list = el('div', { class: 'opts', role: 'group', 'aria-labelledby': labelId });
+    const clearBtn = el('button', { type: 'button', class: 'linkbtn', text: 'Clear selection' });
+    const showSel = el('button', { type: 'button', class: 'linkbtn', text: 'Done' });
+    const pop = el('div', { class: 'pop', hidden: '' }, [filter, el('div', { class: 'pop-actions' }, [clearBtn, showSel]), list]);
+    host.append(btn, pop);
+    const rows = options.map(([name, n]) => {
+      const cb = el('input', { type: 'checkbox', value: name });
+      cb.addEventListener('change', () => { cb.checked ? sel.add(name) : sel.delete(name); paint(); api.onchange(); });
+      const row = el('label', {}, [cb, el('span', { text: name }), el('span', { class: 'count', text: n.toLocaleString() })]);
+      row._name = name.toLowerCase(); row._cb = cb;
+      list.append(row); return row;
+    });
+    function paint() {
+      btn.replaceChildren();
+      if (!sel.size) btn.append(el('span', { class: 'ph', text: 'Any ' + noun.replace(/ies$/, 'y').replace(/s$/, '') }));
+      else [...sel].sort().forEach((s) => btn.append(el('span', { class: 'chip', text: s })));
+      btn.append(el('span', { class: 'caret', 'aria-hidden': 'true', text: '▾' }));
+    }
+    function open(v) {
+      pop.hidden = !v; btn.setAttribute('aria-expanded', String(v));
+      if (v) { closeOthers(api); filter.focus(); }
+    }
+    btn.addEventListener('click', () => open(pop.hidden));
+    showSel.addEventListener('click', () => { open(false); btn.focus(); });
+    clearBtn.addEventListener('click', () => { api.clear(); api.onchange(); });
+    filter.addEventListener('input', () => {
+      const q = filter.value.trim().toLowerCase();
+      rows.forEach((r) => { r.hidden = q && !r._name.includes(q); });
+    });
+    host.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { open(false); btn.focus(); } });
+    const api = {
+      host, selected: sel, open, onchange: () => {},
+      clear() { sel.clear(); rows.forEach((r) => (r._cb.checked = false)); filter.value = ''; rows.forEach((r) => (r.hidden = false)); paint(); }
+    };
+    paint();
+    return api;
+  }
+  const menus = [];
+  function closeOthers(keep) { menus.forEach((m) => m !== keep && m.open(false)); }
+  document.addEventListener('click', (e) => menus.forEach((m) => { if (!m.host.contains(e.target)) m.open(false); }));
+
+  /* ---------- fuzzy text matching ----------
+     Each word you type is scored against the words of every rule name:
+       3   = same word, or same word once endings are ignored (feints = Feint, grapple = Grappling)
+       2   = start of a word (frig -> Fright)
+       1.5 = found anywhere, ignoring spaces and punctuation (rapidstrike -> Rapid Strike)
+       1   = close spelling: 1 letter off for 4-7 letter words, 2 off for 8+ (chek -> Check)
+     Every typed word must match somehow. Best matches are listed first. */
+  const norm = (s) => String(s).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  function stem(w) {
+    if (w.length <= 3 || /^\d+$/.test(w)) return w;
+    let s = w;
+    if (s.endsWith('ies') && s.length > 4) s = s.slice(0, -3) + 'y';
+    else if (s.endsWith('ing') && s.length > 5) s = s.slice(0, -3);
+    else if (s.endsWith('ed') && s.length > 4) s = s.slice(0, -2);
+    else if (s.endsWith('es') && s.length > 4) s = s.slice(0, -1);
+    else if (s.endsWith('s') && !s.endsWith('ss') && s.length > 3) s = s.slice(0, -1);
+    if (s.endsWith('e') && s.length > 3) s = s.slice(0, -1);
+    if (/([^aeiouls])\1$/.test(s) && s.length > 3) s = s.slice(0, -1);
+    return s;
+  }
+  function osa(a, b, max) { // edit distance (insert, delete, change, swap two letters), gives up past max
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let p2 = null, p1 = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let low = i;
+      for (let j = 1; j <= b.length; j++) {
+        let v = Math.min(p1[j] + 1, cur[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        cur.push(v); if (v < low) low = v;
+      }
+      if (low > max) return max + 1;
+      p2 = p1; p1 = cur;
+    }
+    return p1[b.length];
+  }
+  const STEM = new Map(); // word -> stem, filled at load
+  let VOCAB = [];
+  function tiersFor(q) { // which rule-name words match typed word q, and how well
+    const qs = stem(q), k = q.length >= 8 ? 2 : 1, m = new Map();
+    for (const t of VOCAB) {
+      const ts = STEM.get(t);
+      if (t === q || ts === qs) m.set(t, 3);
+      else if (t.startsWith(q)) m.set(t, 2);
+      else if (q.length >= 4 && (
+        osa(q, t, k) <= k || osa(qs, ts, k) <= k ||
+        (q.length >= 5 && t.length > q.length && osa(q, t.slice(0, q.length), k) <= k))) m.set(t, 1);
+    }
+    return m;
+  }
+
+  /* ---------- search ---------- */
+  const pageNum = (p) => { const m = String(p).match(/\d+/); return m ? +m[0] : 0; };
+  let userSorted = false, closeCount = 0;
+  function search() {
+    const qn = norm($('rule').value);
+    const words = qn ? qn.split(' ') : [];
+    const qc = qn.replace(/ /g, '');
+    const qsn = words.map(stem).join(' ');
+    const maps = words.map(tiersFor);
+    const cats = cat.selected, books = book.selected;
+    if (words.length && !userSorted) sortKey = 'Score';
+    if (!words.length && sortKey === 'Score') { sortKey = 'Book'; sortDir = 1; }
+    results = [];
+    for (const r of DB) {
+      if (mode === 'only' && !r._df) continue;
+      if (mode === 'none' && r._df) continue;
+      if (books.size && !books.has(r.Book)) continue;
+      if (cats.size && !r.Category.some((c) => cats.has(c))) continue;
+      let score = 0, close = false, ok = true;
+      for (let i = 0; i < words.length; i++) {
+        let best = 0;
+        for (const t of r._toks) { const v = maps[i].get(t); if (v > best) best = v; }
+        if (best < 2 && r._compact.includes(words[i])) best = 1.5;
+        if (!best) { ok = false; break; }
+        if (best === 1) close = true;
+        score += best * 10;
+      }
+      if (!ok) continue;
+      if (words.length > 1 && !close && r._compact.includes(qc)) score += 15;
+      if (r._norm === qn) score += 100; else if (r._snorm === qsn) score += 90;
+      else if (r._norm.startsWith(qn)) score += 40; else if (r._snorm.startsWith(qsn)) score += 35;
+      r._score = score - r._norm.length / 100; r._close = close;
+      results.push(r);
+    }
+    closeCount = results.filter((r) => r._close).length;
+    sortResults(); shown = 0; $('out').replaceChildren(); render();
+  }
+  function sortResults() {
+    const k = sortKey;
+    results.sort((a, b) => {
+      if (k === 'Score') return (a._close - b._close) || (b._score - a._score) ||
+        a.Book.localeCompare(b.Book, undefined, { numeric: true }) || pageNum(a.Page) - pageNum(b.Page);
+      let x, y;
+      if (k === 'Page') { x = pageNum(a.Page); y = pageNum(b.Page); }
+      else if (k === 'Category') { x = a.Category.join('; '); y = b.Category.join('; '); }
+      else { x = a[k]; y = b[k]; }
+      const c = typeof x === 'number' ? x - y : x.localeCompare(y, undefined, { numeric: true });
+      if (c) return c * sortDir;
+      return a.Book.localeCompare(b.Book, undefined, { numeric: true }) || pageNum(a.Page) - pageNum(b.Page);
+    });
+  }
+  function describe() {
+    const bits = [];
+    if (sortKey === 'Score') bits.push('Best matches first');
+    const q = $('rule').value.trim(); if (q) bits.push(`“${q}”`);
+    const c = cat.selected.size; if (c) bits.push(c === 1 ? [...cat.selected][0] : `${c} categories`);
+    const b = book.selected.size; if (b) bits.push(b === 1 ? [...book.selected][0] : `${b} books`);
+    bits.push({ all: 'All records', only: 'DFRPG only', none: 'Excluding DFRPG' }[mode]);
+    if (closeCount) bits.push(`${closeCount.toLocaleString()} close spelling match${closeCount === 1 ? '' : 'es'}`);
+    return bits.join(' · ');
+  }
+  const COLS = [['Rule', 34], ['Category', 20], ['Book', 28], ['Page', 8], ['Link', 10]];
+  function render() {
+    const out = $('out');
+    $('count').textContent = `${results.length.toLocaleString()} result${results.length === 1 ? '' : 's'}`;
+    $('summary').textContent = describe();
+    if (!results.length) {
+      out.replaceChildren(el('div', { class: 'empty', text: 'No matching rules. Try fewer words, or clear a filter.' }));
+      $('more').hidden = true; return;
+    }
+    let tbody = out.querySelector('tbody');
+    if (!tbody) {
+      const head = el('tr', {}, COLS.map(([k, w]) => {
+        const arrow = sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '';
+        const b = el('button', { type: 'button', text: (k === 'Link' ? 'Ref' : k) + arrow, onclick: () => {
+          sortDir = sortKey === k ? -sortDir : 1; sortKey = k; userSorted = true; sortResults(); shown = 0; out.replaceChildren(); render();
+        } });
+        return el('th', { scope: 'col', style: `width:${w}%${k === 'Page' ? ';text-align:right' : ''}`, 'aria-sort': sortKey === k ? (sortDir > 0 ? 'ascending' : 'descending') : 'none' }, b);
+      }));
+      tbody = el('tbody');
+      out.replaceChildren(el('div', { class: 'tbox' }, el('table', {}, [el('thead', {}, head), tbody])));
+    }
+    const frag = document.createDocumentFragment();
+    const firstClose = sortKey === 'Score' && closeCount && closeCount < results.length ? results.length - closeCount : -1;
+    for (const [i, r] of results.slice(shown, shown + PAGE_SIZE).entries()) {
+      if (shown + i === firstClose) frag.append(el('tr', { class: 'divider' }, el('td', { colspan: '5', text: 'Close spellings — these may be what you meant' })));
+      const name = el('th', { scope: 'row', text: r.Rule });
+      if (r._df) name.append(el('span', { class: 'df', text: 'DFRPG' }));
+      frag.append(el('tr', {}, [name, el('td', { class: 'cat', text: r.Category.join('; ') }), el('td', { text: r.Book }), el('td', { class: 'pg', text: r.Page }), el('td', { class: 'ref', text: r.Link })]));
+    }
+    tbody.append(frag);
+    shown = Math.min(shown + PAGE_SIZE, results.length);
+    const more = $('more');
+    more.hidden = shown >= results.length;
+    more.textContent = `Show more (${(results.length - shown).toLocaleString()} left)`;
+  }
+
+  /* ---------- wiring ---------- */
+  let cat, book, timer;
+  const live = () => { clearTimeout(timer); timer = setTimeout(search, 150); };
+  function counts(fn) { const m = new Map(); DB.forEach((r) => [].concat(fn(r)).forEach((v) => m.set(v, (m.get(v) || 0) + 1))); return [...m].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })); }
+
+  function start(data) {
+    $('out').replaceChildren();
+    DB = data.map((r) => {
+      const Category = Array.isArray(r.Category) ? r.Category : String(r.Category || '').split(';').map((s) => s.trim()).filter(Boolean);
+      const n = norm(r.Rule);
+      const toks = [...new Set(n.split(' ').filter(Boolean))];
+      toks.forEach((t) => { if (!STEM.has(t)) STEM.set(t, stem(t)); });
+      return { ...r, Category, Page: String(r.Page ?? ''), _norm: n, _snorm: n.split(' ').filter(Boolean).map((t) => STEM.get(t)).join(' '), _compact: n.replace(/ /g, ''), _toks: toks, _df: Category.includes(DF) };
+    });
+    VOCAB = [...STEM.keys()];
+    const bookList = counts((r) => r.Book);
+    $('tagline').textContent = `Find where any rule lives across ${bookList.length} GURPS 4th Edition books and supplements — ${DB.length.toLocaleString()} entries and growing.`;
+    cat = MultiSelect($('ms-cat'), 'ms-cat-l', 'categories', counts((r) => r.Category.filter((c) => c !== DF)));
+    book = MultiSelect($('ms-book'), 'ms-book-l', 'books', bookList);
+    menus.push(cat, book);
+    cat.onchange = book.onchange = live;
+    $('rule').addEventListener('input', live);
+    $('form').addEventListener('submit', (e) => { e.preventDefault(); closeOthers(null); search(); });
+    document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      search();
+    }));
+    $('clear').addEventListener('click', () => {
+      $('rule').value = ''; userSorted = false; cat.clear(); book.clear(); mode = 'all';
+      document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === 'all')));
+      search(); $('rule').focus();
+    });
+    $('more').addEventListener('click', render);
+    search();
+  }
+  async function loadData() {
+    let lastErr;
+    for (const url of DATA_SOURCES) {
+      try {
+        const r = await fetch(url, { cache: 'no-cache' });
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        if (!Array.isArray(data) || !data.length) throw new Error('JSON: not a list of rules');
+        return data;
+      } catch (e) { lastErr = e; console.warn('Could not load', url, e); }
+    }
+    throw lastErr;
+  }
+  loadData().then(start).catch((err) => {
+    const msg = String(err && err.message || err);
+    let why;
+    if (!navigator.onLine) why = 'Your device seems to be offline, so the database could not be downloaded from GitHub. Check your internet connection and reload the page.';
+    else if (location.protocol === 'file:') why = 'The database could not be downloaded from GitHub, and because you opened this page straight from your computer, the browser will not read the copy beside it either. Check your connection and reload, or choose the database file below.';
+    else if (msg === '404') why = `The database could not be downloaded from GitHub (the file may have been moved or renamed there), and there is no backup copy named exactly "${DATA_URL}" next to this page. Check the spelling and capital letters (it must be all lowercase, with no "(1)" or ".txt" added), and that it sits in the same folder as index.html, not inside another folder.`;
+    else if (/JSON|token|Unexpected/i.test(msg)) why = `"${DATA_URL}" was found, but it is not valid JSON. It may be damaged or be a different file renamed. Rebuild it from the master spreadsheet.`;
+    else why = `Something stopped "${DATA_URL}" from loading (${msg}).`;
+    $('count').textContent = 'Could not load the database.';
+    $('summary').textContent = '';
+    const pick = el('input', { type: 'file', accept: '.json,application/json', id: 'pick' });
+    pick.addEventListener('change', () => {
+      const f = pick.files[0]; if (!f) return;
+      f.text().then((t) => start(JSON.parse(t))).catch((e) => alert('That file could not be read as the database: ' + e.message));
+    });
+    $('out').replaceChildren(el('div', { class: 'empty' }, [
+      el('p', { style: 'margin:0 0 14px;line-height:1.6', text: why }),
+      el('label', { for: 'pick', style: 'display:block;margin-bottom:8px;color:#fff;font-weight:600', text: `Load ${DATA_URL} by hand:` }),
+      pick
+    ]));
+  });
+})();
+</script>
+</body>
+</html>
