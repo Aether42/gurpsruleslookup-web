@@ -31,7 +31,7 @@
   input[type=text], input[type=search] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 10px; }
   input::placeholder { color: var(--muted); }
   #rule { height: 48px; padding: 0 14px; font-size: 16px; }
-  input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, .tbox:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .ms-btn { min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--field); background: var(--bg); color: var(--text); font: inherit; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; cursor: pointer; width: 100%; }
   .ms-btn.open { border-color: var(--gold); }
   .chips { display: contents; }
@@ -65,10 +65,44 @@
   .rhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
   .rhead h2 { margin: 0; font-size: 22px; }
   .summary { font-size: 14px; color: var(--soft); }
-  .tbox { overflow-x: auto; border: 1px solid var(--edge); border-radius: 12px; }
+  .results-panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 16px; min-width: 0; }
+  .results-panel[hidden], #result-controls[hidden], #pager[hidden] { display: none; }
+  .result-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin-bottom: 14px; }
+  .control { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .control.grow { flex: 1 1 220px; }
+  .control input, .control select, .page-jump input { min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--field); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; color-scheme: dark; }
+  .columns { position: relative; }
+  .columns summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; min-height: 38px; padding: 0 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--bg); font-size: 14px; }
+  .columns summary::-webkit-details-marker { display: none; }
+  .columns summary::after { content: '▾'; color: var(--gold); }
+  .columns[open] summary { border-color: var(--gold); }
+  .column-options { position: absolute; top: calc(100% + 6px); right: 0; z-index: 15; min-width: 180px; padding: 10px; border: 1px solid var(--field); border-radius: 10px; background: var(--pop); box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+  .column-options label { display: flex; align-items: center; gap: 8px; padding: 7px 4px; font-size: 14px; white-space: nowrap; }
+  .column-options input { accent-color: var(--gold); }
+  .tbox { max-height: clamp(240px, 58vh, 720px); overflow: auto; border: 1px solid var(--edge); border-radius: 10px; scrollbar-color: var(--field) var(--bg); }
+  .tbox:focus-visible { outline-offset: 2px; }
+  .pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+  .page-buttons, .page-jump { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pager .btn, .result-controls .btn { height: 38px; padding: 0 12px; font-size: 14px; }
+  .pager .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .pager .btn:not(:disabled):hover, .result-controls .btn:hover { background: var(--panel2); border-color: var(--gold); }
+  .page-jump input { width: 76px; }
+  .page-jump label { font-size: 14px; color: var(--soft); }
+  .page-range { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .compact th, .compact td { padding: 8px 12px; }
+  @media (max-width: 600px) {
+    .results-panel { padding: 10px; }
+    .result-controls { gap: 10px; }
+    .column-options { right: auto; left: 0; }
+    .page-buttons { gap: 6px; }
+    .pager .btn { padding: 0 9px; }
+    .fields { grid-template-columns: minmax(0, 1fr); }
+    .seg { flex-wrap: wrap; }
+    .seg button { flex: 1; white-space: nowrap; padding: 0 10px; }
+  }
   table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; font-size: 15px; }
   th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  thead th { background: var(--panel2); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); position: sticky; top: 0; }
+  thead th { background: var(--panel2); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); position: sticky; top: 0; z-index: 2; }
   thead th button { all: unset; cursor: pointer; }
   thead th button:focus-visible { outline: 2px solid var(--gold); }
   tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
@@ -80,7 +114,6 @@
   tr.divider td { background: var(--bg); color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; padding: 10px 18px; }
   tbody tr.divider:hover td { background: var(--bg); }
   .empty { padding: 40px 20px; text-align: center; color: var(--soft); border: 1px dashed var(--edge); border-radius: 12px; }
-  .more { align-self: center; }
   footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: #A9BBDD; text-align: center; }
   footer p { margin: 0 0 6px; }
   @media (max-width: 600px) { .panel { padding: 18px; } .notice { padding: 16px; } .bar > div { width: 100%; } .bar .btn { flex: 1; } }
@@ -127,10 +160,64 @@
     </div>
   </form>
 
-  <section class="results" aria-live="polite">
-    <div class="rhead"><h2 id="count">Loading the database…</h2><span class="summary" id="summary"></span></div>
-    <div id="out"></div>
-    <button type="button" class="btn more" id="more" hidden>Show more</button>
+  <section class="results" aria-labelledby="count">
+    <div class="rhead" aria-live="polite" aria-atomic="true"><h2 id="count">Loading the database…</h2><span class="summary" id="summary"></span></div>
+    <div class="results-panel">
+      <div class="result-controls" id="result-controls" hidden>
+        <div class="control grow">
+          <label class="lbl" for="result-filter">Filter displayed results</label>
+          <input type="search" id="result-filter" placeholder="Rule, category, book, page or ref…">
+        </div>
+        <div class="control">
+          <label class="lbl" for="match-filter">Match type</label>
+          <select id="match-filter">
+            <option value="all">All matches</option>
+            <option value="direct">Exclude close spellings</option>
+            <option value="close">Close spellings only</option>
+          </select>
+        </div>
+        <div class="control">
+          <label class="lbl" for="page-size">Results per page</label>
+          <select id="page-size">
+            <option value="10">10</option><option value="25">25</option>
+            <option value="50" selected>50</option><option value="100">100</option>
+            <option value="200">200</option><option value="500">500</option>
+          </select>
+        </div>
+        <div class="control">
+          <label class="lbl" for="density">Row spacing</label>
+          <select id="density"><option value="standard">Standard</option><option value="compact">Compact</option></select>
+        </div>
+        <details class="columns" id="columns-menu">
+          <summary>Columns</summary>
+          <div class="column-options">
+            <label><input type="checkbox" checked disabled> Rule (always shown)</label>
+            <label><input type="checkbox" data-column="Category" checked> Category</label>
+            <label><input type="checkbox" data-column="Book" checked> Book</label>
+            <label><input type="checkbox" data-column="Page" checked> Page</label>
+            <label><input type="checkbox" data-column="Link" checked> Ref</label>
+          </div>
+        </details>
+        <button type="button" class="btn" id="reset-display">Reset display</button>
+        <button type="button" class="btn" id="default-sort">Default sort</button>
+      </div>
+      <div id="out"></div>
+      <nav class="pager" id="pager" aria-label="Results pages" hidden>
+        <span class="page-range" id="page-range" aria-live="polite"></span>
+        <div class="page-buttons">
+          <button type="button" class="btn" id="first-page" aria-label="First page">« First</button>
+          <button type="button" class="btn" id="prev-page" aria-label="Previous page">‹ Prev</button>
+          <button type="button" class="btn" id="next-page" aria-label="Next page">Next ›</button>
+          <button type="button" class="btn" id="last-page" aria-label="Last page">Last »</button>
+        </div>
+        <form class="page-jump" id="page-jump">
+          <label for="page-number">Page</label>
+          <input id="page-number" type="number" min="1" step="1" value="1" required>
+          <span class="page-range" id="page-total"></span>
+          <button type="submit" class="btn" id="go-page">Go</button>
+        </form>
+      </nav>
+    </div>
   </section>
 
   <footer>
@@ -148,9 +235,10 @@
     'gurps_rules.json'
   ];
   const DATA_URL = 'gurps_rules.json';
-  const PAGE_SIZE = 200;
+  const DEFAULT_PAGE_SIZE = 50;
   const DF = 'DFRPG';
-  let DB = [], results = [], shown = 0, mode = 'all';
+  let DB = [], results = [], displayed = [], page = 1, pageSize = DEFAULT_PAGE_SIZE, mode = 'all';
+  const hiddenCols = new Set();
   let sortKey = 'Book', sortDir = 1;
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, kids = []) => {
@@ -287,8 +375,10 @@
     const qsn = words.map(stem).join(' ');
     const maps = words.map(tiersFor);
     const cats = cat.selected, books = book.selected;
-    if (words.length && !userSorted) sortKey = 'Score';
-    if (!words.length && sortKey === 'Score') { sortKey = 'Book'; sortDir = 1; }
+    clearTimeout(timer);
+    if (!userSorted || (!words.length && sortKey === 'Score')) {
+      sortKey = words.length ? 'Score' : 'Book'; sortDir = 1;
+    }
     results = [];
     for (const r of DB) {
       if (mode === 'only' && !r._df) continue;
@@ -311,8 +401,7 @@
       r._score = score - r._norm.length / 100; r._close = close;
       results.push(r);
     }
-    closeCount = results.filter((r) => r._close).length;
-    sortResults(); shown = 0; $('out').replaceChildren(); render();
+    sortResults(); applyDisplayFilters();
   }
   function sortResults() {
     const k = sortKey;
@@ -323,7 +412,7 @@
       if (k === 'Page') { x = pageNum(a.Page); y = pageNum(b.Page); }
       else if (k === 'Category') { x = a.Category.join('; '); y = b.Category.join('; '); }
       else { x = a[k]; y = b[k]; }
-      const c = typeof x === 'number' ? x - y : x.localeCompare(y, undefined, { numeric: true });
+      const c = typeof x === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true });
       if (c) return c * sortDir;
       return a.Book.localeCompare(b.Book, undefined, { numeric: true }) || pageNum(a.Page) - pageNum(b.Page);
     });
@@ -339,39 +428,78 @@
     return bits.join(' · ');
   }
   const COLS = [['Rule', 34], ['Category', 20], ['Book', 28], ['Page', 8], ['Link', 10]];
+  const totalPages = () => Math.max(1, Math.ceil(displayed.length / pageSize));
+  function applyDisplayFilters() {
+    const query = $('result-filter').value.trim().toLowerCase().replace(/\s+/g, ' ');
+    const match = $('match-filter').value;
+    displayed = results.filter((r) => {
+      if (match === 'direct' && r._close || match === 'close' && !r._close) return false;
+      if (!query) return true;
+      const text = [r.Rule, r.Category.join(' '), r.Book, r.Page, r.Link].join(' ').toLowerCase().replace(/\s+/g, ' ');
+      return text.includes(query);
+    });
+    closeCount = displayed.filter((r) => r._close).length;
+    page = 1;
+    render();
+  }
+  function goToPage(n) {
+    if (!displayed.length) return;
+    page = Math.max(1, Math.min(totalPages(), Math.floor(n) || 1));
+    render();
+  }
+  function updatePager(start, end) {
+    const pages = totalPages();
+    $('pager').hidden = !displayed.length;
+    $('page-range').textContent = `${(start + 1).toLocaleString()}–${end.toLocaleString()} of ${displayed.length.toLocaleString()} results`;
+    $('page-number').max = pages;
+    $('page-number').value = page;
+    $('page-total').textContent = `of ${pages.toLocaleString()}`;
+    $('first-page').disabled = $('prev-page').disabled = page <= 1;
+    $('last-page').disabled = $('next-page').disabled = page >= pages;
+    $('go-page').disabled = $('page-number').disabled = pages <= 1;
+  }
   function render() {
     const out = $('out');
-    $('count').textContent = `${results.length.toLocaleString()} result${results.length === 1 ? '' : 's'}`;
+    const filtered = displayed.length !== results.length;
+    $('count').textContent = `${displayed.length.toLocaleString()} result${displayed.length === 1 ? '' : 's'}${filtered ? ` of ${results.length.toLocaleString()}` : ''}`;
     $('summary').textContent = describe();
-    if (!results.length) {
-      out.replaceChildren(el('div', { class: 'empty', text: 'No matching rules. Try fewer words, or clear a filter.' }));
-      $('more').hidden = true; return;
+    if (!displayed.length) {
+      out.replaceChildren(el('div', { class: 'empty', text: results.length ? 'No results match the display filters. Clear the filter text or change Match type.' : 'No matching rules. Try fewer words, or clear a search filter.' }));
+      $('pager').hidden = true; return;
     }
-    let tbody = out.querySelector('tbody');
-    if (!tbody) {
-      const head = el('tr', {}, COLS.map(([k, w]) => {
-        const arrow = sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '';
-        const b = el('button', { type: 'button', text: (k === 'Link' ? 'Ref' : k) + arrow, onclick: () => {
-          sortDir = sortKey === k ? -sortDir : 1; sortKey = k; userSorted = true; sortResults(); shown = 0; out.replaceChildren(); render();
-        } });
-        return el('th', { scope: 'col', style: `width:${w}%${k === 'Page' ? ';text-align:right' : ''}`, 'aria-sort': sortKey === k ? (sortDir > 0 ? 'ascending' : 'descending') : 'none' }, b);
-      }));
-      tbody = el('tbody');
-      out.replaceChildren(el('div', { class: 'tbox' }, el('table', {}, [el('thead', {}, head), tbody])));
-    }
+    page = Math.min(page, totalPages());
+    const start = (page - 1) * pageSize;
+    const end = Math.min(start + pageSize, displayed.length);
+    const cols = COLS.filter(([k]) => !hiddenCols.has(k));
+    const widthTotal = cols.reduce((sum, [,w]) => sum + w, 0);
+    const head = el('tr', {}, cols.map(([k, w]) => {
+      const arrow = sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '';
+      const b = el('button', { type: 'button', text: (k === 'Link' ? 'Ref' : k) + arrow, 'data-sort': k, onclick: () => {
+        sortDir = sortKey === k ? -sortDir : 1; sortKey = k; userSorted = true;
+        sortResults(); applyDisplayFilters();
+        out.querySelector(`[data-sort="${k}"]`)?.focus({ preventScroll: true });
+      } });
+      const props = { scope: 'col', style: `width:${w / widthTotal * 100}%${k === 'Page' ? ';text-align:right' : ''}` };
+      if (sortKey === k) props['aria-sort'] = sortDir > 0 ? 'ascending' : 'descending';
+      return el('th', props, b);
+    }));
+    const tbody = el('tbody');
     const frag = document.createDocumentFragment();
-    const firstClose = sortKey === 'Score' && closeCount && closeCount < results.length ? results.length - closeCount : -1;
-    for (const [i, r] of results.slice(shown, shown + PAGE_SIZE).entries()) {
-      if (shown + i === firstClose) frag.append(el('tr', { class: 'divider' }, el('td', { colspan: '5', text: 'Close spellings — these may be what you meant' })));
+    for (const [i, r] of displayed.slice(start, end).entries()) {
+      // Repeat the close-spelling heading on pages starting in that group.
+      if (sortKey === 'Score' && r._close && (i === 0 || !displayed[start + i - 1]._close)) {
+        frag.append(el('tr', { class: 'divider' }, el('td', { colspan: String(cols.length), text: 'Close spellings — these may be what you meant' })));
+      }
       const name = el('th', { scope: 'row', text: r.Rule });
       if (r._df) name.append(el('span', { class: 'df', text: 'DFRPG' }));
-      frag.append(el('tr', {}, [name, el('td', { class: 'cat', text: r.Category.join('; ') }), el('td', { text: r.Book }), el('td', { class: 'pg', text: r.Page }), el('td', { class: 'ref', text: r.Link })]));
+      const cells = { Rule: name, Category: el('td', { class: 'cat', text: r.Category.join('; ') }), Book: el('td', { text: r.Book }), Page: el('td', { class: 'pg', text: r.Page }), Link: el('td', { class: 'ref', text: r.Link ?? '' }) };
+      frag.append(el('tr', {}, cols.map(([k]) => cells[k])));
     }
     tbody.append(frag);
-    shown = Math.min(shown + PAGE_SIZE, results.length);
-    const more = $('more');
-    more.hidden = shown >= results.length;
-    more.textContent = `Show more (${(results.length - shown).toLocaleString()} left)`;
+    const table = el('table', { 'aria-label': 'Rule search results', style: `min-width:${cols.length === 5 ? 760 : Math.max(280, Math.round(760 * widthTotal / 100))}px` }, [el('thead', {}, head), tbody]);
+    const box = el('div', { class: 'tbox' + ($('density').value === 'compact' ? ' compact' : ''), tabindex: '0', role: 'region', 'aria-label': 'Scrollable rule search results' }, table);
+    out.replaceChildren(box);
+    updatePager(start, end);
   }
 
   /* ---------- wiring ---------- */
@@ -404,10 +532,39 @@
     }));
     $('clear').addEventListener('click', () => {
       $('rule').value = ''; userSorted = false; cat.clear(); book.clear(); mode = 'all';
+      $('result-filter').value = ''; $('match-filter').value = 'all';
       document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === 'all')));
       search(); $('rule').focus();
     });
-    $('more').addEventListener('click', render);
+    $('result-controls').hidden = false;
+    $('result-filter').addEventListener('input', applyDisplayFilters);
+    $('match-filter').addEventListener('change', applyDisplayFilters);
+    $('page-size').addEventListener('change', () => {
+      pageSize = Number($('page-size').value); page = 1; render();
+    });
+    $('density').addEventListener('change', () => {
+      $('out').querySelector('.tbox')?.classList.toggle('compact', $('density').value === 'compact');
+    });
+    document.querySelectorAll('[data-column]').forEach((cb) => cb.addEventListener('change', () => {
+      cb.checked ? hiddenCols.delete(cb.dataset.column) : hiddenCols.add(cb.dataset.column);
+      render();
+    }));
+    const columnMenu = $('columns-menu');
+    document.addEventListener('click', (e) => { if (!columnMenu.contains(e.target)) columnMenu.open = false; });
+    columnMenu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { columnMenu.open = false; columnMenu.querySelector('summary').focus(); } });
+    $('reset-display').addEventListener('click', () => {
+      $('result-filter').value = ''; $('match-filter').value = 'all';
+      $('page-size').value = String(DEFAULT_PAGE_SIZE); pageSize = DEFAULT_PAGE_SIZE;
+      $('density').value = 'standard'; hiddenCols.clear();
+      document.querySelectorAll('[data-column]').forEach((cb) => { cb.checked = true; });
+      applyDisplayFilters();
+    });
+    $('default-sort').addEventListener('click', () => { userSorted = false; search(); });
+    $('first-page').addEventListener('click', () => goToPage(1));
+    $('prev-page').addEventListener('click', () => goToPage(page - 1));
+    $('next-page').addEventListener('click', () => goToPage(page + 1));
+    $('last-page').addEventListener('click', () => goToPage(totalPages()));
+    $('page-jump').addEventListener('submit', (e) => { e.preventDefault(); goToPage(Number($('page-number').value)); });
     search();
   }
   async function loadData() {
@@ -431,6 +588,7 @@
     else if (msg === '404') why = `The database could not be downloaded from GitHub (the file may have been moved or renamed there), and there is no backup copy named exactly "${DATA_URL}" next to this page. Check the spelling and capital letters (it must be all lowercase, with no "(1)" or ".txt" added), and that it sits in the same folder as index.html, not inside another folder.`;
     else if (/JSON|token|Unexpected/i.test(msg)) why = `"${DATA_URL}" was found, but it is not valid JSON. It may be damaged or be a different file renamed. Rebuild it from the master spreadsheet.`;
     else why = `Something stopped "${DATA_URL}" from loading (${msg}).`;
+    $('result-controls').hidden = true; $('pager').hidden = true;
     $('count').textContent = 'Could not load the database.';
     $('summary').textContent = '';
     const pick = el('input', { type: 'file', accept: '.json,application/json', id: 'pick' });
