@@ -50,6 +50,8 @@
   .opts { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; }
   .opts label { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 6px; font-size: 15px; cursor: pointer; }
   .opts label:hover { background: var(--panel2); }
+  .opts label[hidden] { display: none; }
+  .nomatch { padding: 10px 6px; color: var(--muted); font-size: 14px; }
   .opts input { width: 18px; height: 18px; accent-color: var(--gold); flex: none; }
   .opts .count { margin-left: auto; color: var(--muted); font-size: 13px; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 22px; }
@@ -172,6 +174,7 @@
     box.addEventListener('click', (e) => { if (e.target === box) open(pop.hidden); });
     const filter = el('input', { type: 'search', placeholder: `Type to filter ${options.length} ${noun}…`, 'aria-label': `Filter ${noun}` });
     const list = el('div', { class: 'opts', role: 'group', 'aria-labelledby': labelId });
+    const nomatch = el('div', { class: 'nomatch', hidden: '', text: `No ${noun} match that.` });
     const clearBtn = el('button', { type: 'button', class: 'linkbtn', text: 'Clear selection' });
     const showSel = el('button', { type: 'button', class: 'linkbtn', text: 'Done' });
     const pop = el('div', { class: 'pop', hidden: '' }, [filter, el('div', { class: 'pop-actions' }, [clearBtn, showSel]), list]);
@@ -183,6 +186,7 @@
       row._name = name.toLowerCase(); row._cb = cb;
       list.append(row); return row;
     });
+    list.append(nomatch);
     function remove(name) { // clicking a chosen name takes it off
       sel.delete(name);
       const row = rows.find((r) => r._cb.value === name); if (row) row._cb.checked = false;
@@ -207,12 +211,14 @@
     clearBtn.addEventListener('click', () => { api.clear(); api.onchange(); });
     filter.addEventListener('input', () => {
       const q = filter.value.trim().toLowerCase();
-      rows.forEach((r) => { r.hidden = q && !r._name.includes(q); });
+      let n = 0;
+      rows.forEach((r) => { r.hidden = !!q && !r._name.includes(q); if (!r.hidden) n++; });
+      nomatch.hidden = n > 0;
     });
     host.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { open(false); btn.focus(); } });
     const api = {
       host, selected: sel, open, onchange: () => {},
-      clear() { sel.clear(); rows.forEach((r) => (r._cb.checked = false)); filter.value = ''; rows.forEach((r) => (r.hidden = false)); paint(); }
+      clear() { sel.clear(); rows.forEach((r) => (r._cb.checked = false)); filter.value = ''; rows.forEach((r) => (r.hidden = false)); nomatch.hidden = true; paint(); }
     };
     paint();
     return api;
