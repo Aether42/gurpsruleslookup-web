@@ -13,6 +13,7 @@
     --bg: #0A1730; --panel: #102142; --panel2: #12264A; --pop: #0E1E3D;
     --line: #22396A; --edge: #2B4A82; --field: #3A5C99; --chip: #24427A;
     --text: #FFFFFF; --soft: #C9D6EE; --muted: #8FA3C8; --gold: #F2C46D;
+    --table-bg: #000000; --table-head: #000000; --table-hover: #1A1D24; --table-line: #2A2F3A;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
@@ -71,7 +72,7 @@
   .field select { width: 100%; height: 48px; border-radius: 10px; font-size: 15px; }
   .page-size { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .page-size label { font-size: 14px; color: var(--soft); }
-  .tbox { max-height: clamp(240px, 58vh, 720px); overflow: auto; border: 1px solid var(--edge); border-radius: 10px; scrollbar-color: var(--field) var(--bg); }
+  .tbox { max-height: clamp(240px, 58vh, 720px); overflow: auto; border: 1px solid var(--edge); border-radius: 10px; background: var(--table-bg); scrollbar-color: var(--field) var(--table-bg); }
   .tbox:focus-visible { outline-offset: 2px; }
   .pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
   .page-buttons, .page-jump { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -91,18 +92,18 @@
     .seg button { flex: 1; white-space: nowrap; padding: 0 10px; }
   }
   table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; font-size: 15px; }
-  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  thead th { background: var(--panel2); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); position: sticky; top: 0; z-index: 2; }
+  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--table-line); vertical-align: top; }
+  thead th { background: var(--table-head); border-bottom-color: var(--edge); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); position: sticky; top: 0; z-index: 2; }
   thead th button { all: unset; cursor: pointer; }
   thead th button:focus-visible { outline: 2px solid var(--gold); }
   tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
-  tbody tr:hover > * { background: var(--panel2); }
+  tbody tr:hover > * { background: var(--table-hover); }
   tbody th { font-weight: 600; }
   td.cat { color: var(--soft); } td.pg { text-align: right; white-space: nowrap; }
   td.ref { color: var(--gold); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
   .df { display: inline-block; margin-left: 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; background: var(--gold); color: var(--bg); border-radius: 4px; padding: 2px 6px; vertical-align: 2px; }
-  tr.divider td { background: var(--bg); color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; padding: 10px 18px; }
-  tbody tr.divider:hover td { background: var(--bg); }
+  tr.divider td { background: var(--table-bg); color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; padding: 10px 18px; }
+  tbody tr.divider:hover td { background: var(--table-bg); }
   .empty { padding: 40px 20px; text-align: center; color: var(--soft); border: 1px dashed var(--edge); border-radius: 12px; }
   footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: #A9BBDD; text-align: center; }
   footer p { margin: 0 0 6px; }
