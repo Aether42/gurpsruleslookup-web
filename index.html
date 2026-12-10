@@ -33,9 +33,14 @@
   #rule { height: 48px; padding: 0 14px; font-size: 16px; }
   input:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .ms-btn { min-height: 48px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--field); background: var(--bg); color: var(--text); font: inherit; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; cursor: pointer; width: 100%; }
-  .ms-btn[aria-expanded=true] { border-color: var(--gold); }
-  .ms-btn .ph { color: var(--muted); font-size: 16px; }
-  .ms-btn .caret { margin-left: auto; color: var(--gold); }
+  .ms-btn.open { border-color: var(--gold); }
+  .chips { display: contents; }
+  .ms-toggle { flex: 1 1 40px; align-self: stretch; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0; border: none; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .ms-toggle .ph { color: var(--muted); font-size: 16px; }
+  .ms-toggle .caret { margin-left: auto; color: var(--gold); }
+  button.chip { display: inline-flex; align-items: center; gap: 6px; border: none; color: var(--text); font: inherit; font-size: 14px; padding: 4px 6px 4px 8px; cursor: pointer; }
+  button.chip:hover { background: #2F5394; }
+  button.chip .x { color: var(--gold); font-size: 16px; line-height: 1; }
   .chip { background: var(--chip); border-radius: 6px; padding: 4px 8px; font-size: 14px; }
   .pop { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 10; background: var(--pop); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.5); padding: 10px; }
   .pop[hidden] { display: none; }
@@ -160,13 +165,17 @@
   function MultiSelect(host, labelId, noun, options) {
     const sel = new Set();
     const id = host.id;
-    const btn = el('button', { type: 'button', class: 'ms-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-labelledby': labelId + ' ' + id + '-b', id: id + '-b' });
+    const box = el('div', { class: 'ms-btn' });
+    const chipsWrap = el('span', { class: 'chips' });
+    const btn = el('button', { type: 'button', class: 'ms-toggle', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-labelledby': labelId + ' ' + id + '-b', id: id + '-b' });
+    box.append(chipsWrap, btn);
+    box.addEventListener('click', (e) => { if (e.target === box) open(pop.hidden); });
     const filter = el('input', { type: 'search', placeholder: `Type to filter ${options.length} ${noun}…`, 'aria-label': `Filter ${noun}` });
     const list = el('div', { class: 'opts', role: 'group', 'aria-labelledby': labelId });
     const clearBtn = el('button', { type: 'button', class: 'linkbtn', text: 'Clear selection' });
     const showSel = el('button', { type: 'button', class: 'linkbtn', text: 'Done' });
     const pop = el('div', { class: 'pop', hidden: '' }, [filter, el('div', { class: 'pop-actions' }, [clearBtn, showSel]), list]);
-    host.append(btn, pop);
+    host.append(box, pop);
     const rows = options.map(([name, n]) => {
       const cb = el('input', { type: 'checkbox', value: name });
       cb.addEventListener('change', () => { cb.checked ? sel.add(name) : sel.delete(name); paint(); api.onchange(); });
@@ -174,14 +183,23 @@
       row._name = name.toLowerCase(); row._cb = cb;
       list.append(row); return row;
     });
+    function remove(name) { // clicking a chosen name takes it off
+      sel.delete(name);
+      const row = rows.find((r) => r._cb.value === name); if (row) row._cb.checked = false;
+      paint(); api.onchange();
+      (chipsWrap.querySelector('button') || btn).focus();
+    }
     function paint() {
+      chipsWrap.replaceChildren(...[...sel].sort().map((s) => el('button', {
+        type: 'button', class: 'chip', title: `Remove ${s}`, 'aria-label': `Remove ${s}`,
+        onclick: (e) => { e.stopPropagation(); remove(s); }
+      }, [el('span', { text: s }), el('span', { class: 'x', 'aria-hidden': 'true', text: '×' })])));
       btn.replaceChildren();
       if (!sel.size) btn.append(el('span', { class: 'ph', text: 'Any ' + noun.replace(/ies$/, 'y').replace(/s$/, '') }));
-      else [...sel].sort().forEach((s) => btn.append(el('span', { class: 'chip', text: s })));
       btn.append(el('span', { class: 'caret', 'aria-hidden': 'true', text: '▾' }));
     }
     function open(v) {
-      pop.hidden = !v; btn.setAttribute('aria-expanded', String(v));
+      pop.hidden = !v; btn.setAttribute('aria-expanded', String(v)); box.classList.toggle('open', v);
       if (v) { closeOthers(api); filter.focus(); }
     }
     btn.addEventListener('click', () => open(pop.hidden));
