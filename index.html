@@ -1478,6 +1478,12 @@
       const body = JSON.stringify({ rule: r.Rule, book: r.Book, page: r.Page });
       // text/plain keeps this a "simple" request; sendBeacon survives the new tab opening.
       try { navigator.sendBeacon(`${COUNTER_URL}/hit`, new Blob([body], { type: 'text/plain' })); } catch {}
+      // Count this look-up in the lists already loaded, so it shows at once instead of after the next refresh.
+      for (const c of topCache.values()) {
+        const row = c.rows.find((e) => e.rule === r.Rule && e.book === r.Book && String(e.page) === String(r.Page));
+        if (row) row.n++; else c.rows.push({ rule: r.Rule, book: r.Book, page: r.Page, n: 1 });
+        c.rows.sort((a, b) => b.n - a.n);
+      }
     }
     renderTop(); renderRecent();
   }
@@ -1512,7 +1518,7 @@
     if (scope === 'me') rows = mineFor(period);
     else {
       const c = topCache.get(period);
-      if (!c || Date.now() - c.at > 5 * 60e3) { loading = !c; fetchTop(period); }
+      if (!c || Date.now() - c.at > 60e3) { loading = !c; fetchTop(period); }
       // Only list rules that are still in the database, so renamed or removed records (or junk) never show.
       rows = (c?.rows || []).map((e) => [byKey.get(lookupKey({ Rule: e.rule, Book: e.book, Page: e.page })), e.n]).filter(([r]) => r);
     }
