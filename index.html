@@ -198,7 +198,7 @@
       </div>
     </div>
     <div class="pdf-panel" id="pdf-panel" hidden>
-      <p class="pdf-help">Basic Set and Basic Set: Revised can both be connected. Select a filename to fix a match, or use Remove to turn off its link. If there is no matching page label in the PDF, the lookup uses the page offset.</p>
+      <p class="pdf-help">Basic Set and Basic Set: Revised can both be connected. Select a filename to fix a match, or use Remove to turn off its link. If there is no matching page label in the PDF, the lookup uses the page offset. An offset you set is always used instead of the page labels.</p>
       <div class="pdf-tools">
         <input type="search" id="pdf-filter" placeholder="Filter books…" aria-label="Filter books">
         <label><input type="checkbox" id="pdf-only-missing"> Only books with no PDF</label>
@@ -454,7 +454,7 @@
     ["Powers: Totems and Nature Spirits","SJG37-0155","PTNS","","totemsandnaturespirits"],
     ["Psi-Tech","SJG37-1665","PT","","psi-tech"],
     ["Psionic Campaigns","SJG37-0135","PC"],
-    ["Psionic Powers","SJG37-0132","PSI","Psionics Powers","SJG01-6198"],
+    ["Psionic Powers","SJG37-0132","PSI","","SJG01-6198"],
     ["Psis","SJG37-0137","PSIS"],
     ["Pyramid #3/1","pyramid-number-3-slash-01-tools-of-the-trade-wizards","PY1","","SJG37-2601"],
     ["Pyramid #3/101","pyramid-number-3-slash-101-humor","PY101","","SJG37-2701"],
@@ -834,7 +834,6 @@
 
   /* ---------- book codes and store listings ---------- */
   const catalogTitle = new Map(), catalogCode = new Map(), catalogId = new Map();
-  const catalogNames = [];
   const referenceBooks = new Map();
   const warehouse = 'https://warehouse23.com';
   const titleKey = (value) => norm(value).replace(/^gurps /, '');
@@ -853,9 +852,7 @@
   }
   for (const [title, product, codes = '', aliases = '', ids = ''] of JSON.parse($('book-catalog').textContent)) {
     const listing = warehouse + '/products/' + product;
-    const names = [title, ...aliases.split('|').filter(Boolean)];
-    catalogNames.push({ listing, names });
-    for (const name of names) {
+    for (const name of [title, ...aliases.split('|')]) {
       addLookup(catalogTitle, titleKey(name), listing);
       addLookup(catalogId, titleKey(name).replace(/ /g, ''), listing);
     }
@@ -975,61 +972,32 @@
     const nb = PDF.books.map((b) => { const n = bnorm(b); return { b, n, t: n.split(' '), nums: numsOf(n) }; });
     const best = {};
     const put = (book, s, path) => { const c = best[book]; if (!c || s > c.s || (s === c.s && path.length < c.path.length)) best[book] = { s, path }; };
-    const indexTitles = new Map(), alternateTitles = new Map(), subtitles = new Map(), pdfListings = new Map();
-    function addSubtitle(title, book) {
-      const separator = title.indexOf(':');
-      if (separator < 0 || book === REVISED) return;
-      addLookup(subtitles, bnorm(title.slice(separator + 1)), book);
-    }
-    for (const { b, n } of nb) {
-      addLookup(indexTitles, n, b);
-      addSubtitle(b, b);
+    const pdfListings = new Map();
+    for (const b of PDF.books) {
       addLookup(pdfListings, listingFor(b === BASIC ? 'Basic Set: Characters' : b === CAMPAIGNS ? 'Basic Set: Campaigns' : b), b);
-    }
-    // A listing may sell several books together. Use the name of the individual
-    // book first and infer a subtitle only when it identifies one book.
-    for (const { listing, names } of catalogNames) {
-      const primary = indexTitles.get(bnorm(names[0])) ?? pdfListings.get(listing);
-      for (const title of names) {
-        const normalized = bnorm(title);
-        const book = indexTitles.get(normalized) ?? primary;
-        if (book) addLookup(alternateTitles, normalized, book);
-        addSubtitle(title, book ?? null);
-      }
     }
     for (const f of PDF.files.values()) {
       const fn = bnorm(f.name), ft = fn.split(' '), fset = new Set(ft);
       const full = new Set(bnorm(f.path.replace(/\//g, ' ')).split(' ')), fnums = numsOf(fn);
       const basicKey = basicPdfKey(f.name);
       if (basicKey) {
-        if (PDF.books.includes(basicKey)) put(basicKey, indexTitles.get(fn) === basicKey ? 110 : 100, f.path);
-        continue;
-      }
-      if (indexTitles.has(fn)) {
-        const exact = indexTitles.get(fn);
-        if (exact) put(exact, 110, f.path);
-        continue;
-      }
-      const alternate = alternateTitles.get(fn);
-      if (alternate) {
-        put(alternate, 105, f.path);
+        if (PDF.books.includes(basicKey)) put(basicKey, 100, f.path);
         continue;
       }
       const fileCode = f.name.replace(/\.pdf$/i, '').trim();
       const refBook = referenceBooks.get(fileCode.toUpperCase());
-      const subtitle = subtitles.get(fn);
-      const codeConflicts = refBook && subtitles.has(fn) && refBook !== subtitle;
       // A bare "B" code does not identify a Basic Set volume.
-      const codedBook = refBook && refBook !== BASIC && !codeConflicts ? refBook : pdfListings.get(listingForId(fileCode));
+      const codedBook = refBook && refBook !== BASIC ? refBook : pdfListings.get(listingForId(fileCode));
       if (codedBook && PDF.books.includes(codedBook)) {
         put(codedBook, 100, f.path);
         continue;
       }
-      let top = subtitle && !codeConflicts ? { b: subtitle, s: 85 } : null;
+      let top = null;
       for (const { b, n, t, nums } of nb) {
         if ([...fnums].some((x) => !nums.has(x)) && !fn.startsWith(n + ' ')) continue; // "Dungeon Fantasy 21" is not "Dungeon Fantasy"
         let s;
-        if (t.length >= 2 && fn.startsWith(n + ' ')) s = 80 + n.length / 100;               // "Dungeon Fantasy 10 - Taverns"
+        if (fn === n) s = 100;
+        else if (t.length >= 2 && fn.startsWith(n + ' ')) s = 80 + n.length / 100;          // "Dungeon Fantasy 10 - Taverns"
         else if (ft.length >= 2 && n.startsWith(fn + ' ')) s = 60 + fn.length / 100;        // file name is the start of the book name
         else if (t.length >= 2 && t.every((x) => fset.has(x)) && t.length / ft.length >= 0.6) s = 50 + n.length / 100;
         else if (t.length >= 2 && ft.length <= 2 && t.every((x) => full.has(x)) && t.some((x) => fset.has(x))) s = 40 + n.length / 100; // "DFRPG Core Books/Adventurers"
@@ -1115,10 +1083,15 @@
     const file = await hit.f.get();
     const want = String(r.Page).trim().toLowerCase();
     let pageIndex = null, how = 'offset';
-    try {
-      const names = await pageNamesOf(hit.f.path, file);
-      if (names) { const i = names.findIndex((l) => String(l).trim().toLowerCase() === want); if (i >= 0) { pageIndex = i + 1; how = 'page name'; } }
-    } catch (e) { console.warn('Could not read the page names in', hit.f.path, e); }
+    // An offset the player set themselves always wins; otherwise use the page names inside the PDF,
+    // unless they only count pages from the cover (1, 2, 3 ...), which tells us nothing.
+    if (!(hit.book in PDF.settings.offsets)) {
+      try {
+        const names = await pageNamesOf(hit.f.path, file);
+        const useful = names && !names.every((l, i) => String(l).trim() === String(i + 1));
+        if (useful) { const i = names.findIndex((l) => String(l).trim().toLowerCase() === want); if (i >= 0) { pageIndex = i + 1; how = 'page name'; } }
+      } catch (e) { console.warn('Could not read the page names in', hit.f.path, e); }
+    }
     if (pageIndex == null) pageIndex = Math.max(1, pageNum(r.Page) - hit.shift + offsetFor(hit.book));
     const blob = file.type === 'application/pdf' ? file : new Blob([file], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
