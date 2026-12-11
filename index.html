@@ -139,6 +139,26 @@
   footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: #A9BBDD; text-align: center; }
   footer p { margin: 0 0 6px; }
   @media (max-width: 600px) { .panel { padding: 18px; } .notice { padding: 16px; } .bar > div { width: 100%; } .bar .btn { flex: 1; } }
+  /* ---------- margin panels (side columns on wide screens, panels under the results otherwise) ---------- */
+  .side { margin-top: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .side-box { background: var(--panel2); border: 1px solid var(--edge); border-radius: 12px; padding: 16px 18px; }
+  .side-box h2 { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  .side-box .side-note { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .top-list { list-style: none; margin: 0; padding: 0; counter-reset: top; }
+  .top-list li { counter-increment: top; display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .top-list li:first-child { border-top: none; }
+  .top-list li::before { content: counter(top); flex: none; width: 18px; text-align: right; font-size: 13px; font-weight: 700; color: var(--gold); padding-top: 1px; }
+  .top-list button { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .top-list button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .top-list .t-rule { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  .top-list button:hover .t-rule { color: var(--gold); }
+  .top-list .t-meta { font-size: 12px; color: var(--muted); }
+  .side-box .linkbtn { margin-top: 8px; font-size: 12px; }
+  @media (min-width: 1560px) {
+    .wrap { max-width: none; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1140px) minmax(220px, 1fr); column-gap: 28px; }
+    .wrap > * { grid-column: 2; }
+    .wrap > .side { grid-column: 3; grid-row: 1 / span 6; align-self: start; position: sticky; top: 24px; margin-top: 56px; width: 100%; max-width: 300px; max-height: calc(100vh - 48px); overflow-y: auto; }
+  }
 </style>
 </head>
 <body>
@@ -250,6 +270,20 @@
       </nav>
     </div>
   </section>
+
+  <aside class="side" id="side" aria-label="Most looked-up rules">
+    <section class="side-box" id="top-all" hidden>
+      <h2 id="top-all-h">Most looked-up</h2>
+      <p class="side-note">Rules opened most often by everyone using this site.</p>
+      <ol class="top-list" id="top-all-list" aria-labelledby="top-all-h"></ol>
+    </section>
+    <section class="side-box" id="top-mine">
+      <h2 id="top-mine-h">Your most looked-up</h2>
+      <p class="side-note" id="top-mine-note">Rules you open show up here. This list stays in your browser.</p>
+      <ol class="top-list" id="top-mine-list" aria-labelledby="top-mine-h"></ol>
+      <button type="button" class="linkbtn" id="top-mine-clear" hidden>Clear my list</button>
+    </section>
+  </aside>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -819,7 +853,7 @@
       const picker = targets.length > 1 ? refPicker(r, targets) : null;
       const selectedTarget = () => targets[picker?.selectedIndex ?? 0];
       const shop = targets.length ? '' : warehouseUrl(r);
-      const openRow = () => targets.length ? launchPdf(r, selectedTarget()) : window.open(shop, '_blank', 'noopener,noreferrer');
+      const openRow = () => { recordLookup(r); targets.length ? launchPdf(r, selectedTarget()) : window.open(shop, '_blank', 'noopener,noreferrer'); };
       const labelAction = (control) => {
         const label = targets.length ? `Open ${pdfLabel(r, selectedTarget())}, page ${r.Page}` : 'Find this book at Warehouse 23';
         control.title = label;
@@ -827,7 +861,7 @@
       };
       const actionProps = { class: 'row-action', text: r.Rule };
       const action = shop
-        ? el('a', { ...actionProps, href: shop, target: '_blank', rel: 'noopener noreferrer' })
+        ? el('a', { ...actionProps, href: shop, target: '_blank', rel: 'noopener noreferrer', onclick: () => recordLookup(r) })
         : el('button', { ...actionProps, type: 'button', onclick: openRow });
       labelAction(action);
       const name = el('th', { scope: 'row' }, action);
@@ -1317,6 +1351,80 @@
   /* ---------- wiring ---------- */
   let cat, book, timer;
   const live = () => { clearTimeout(timer); timer = setTimeout(search, 150); };
+  function resetFilters() {
+    $('rule').value = ''; userSorted = false; cat.clear(); book.clear(); mode = 'all';
+    $('match-filter').value = 'all';
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === 'all')));
+  }
+  /* ---------- most looked-up rules (margin) ----------
+     Every result someone opens (PDF or store link) counts as one look-up. Each browser keeps its own
+     counts in localStorage. If COUNTER_URL points at the counter service (see counter/README.md),
+     look-ups are also sent there and the site-wide top list is shown too. Only the rule, book and
+     page are sent: nothing about the person. */
+  const COUNTER_URL = ''; // e.g. 'https://grl-counter.example.workers.dev'
+  const LOOKUPS_KEY = 'gurps-lookups';
+  const TOP_MINE = 8, TOP_ALL = 10, KEEP_MINE = 300;
+  const lookupKey = (r) => `${r.Rule}␟${r.Book}␟${r.Page}`;
+  const byKey = new Map();
+  let lookups = {}, topAll = [];
+  function recordLookup(r) {
+    const k = lookupKey(r);
+    const e = lookups[k] || (lookups[k] = { rule: r.Rule, book: r.Book, page: r.Page, n: 0 });
+    e.n++; e.t = Date.now();
+    const keys = Object.keys(lookups);
+    if (keys.length > KEEP_MINE) { // forget the least-used entries
+      keys.sort((a, b) => lookups[a].n - lookups[b].n || lookups[a].t - lookups[b].t)
+        .slice(0, keys.length - KEEP_MINE).forEach((x) => delete lookups[x]);
+    }
+    keep(LOOKUPS_KEY, lookups);
+    if (COUNTER_URL) {
+      const body = JSON.stringify({ rule: r.Rule, book: r.Book, page: r.Page });
+      // text/plain keeps this a "simple" request, so no CORS preflight; sendBeacon survives the new tab opening.
+      try { navigator.sendBeacon(`${COUNTER_URL}/hit`, new Blob([body], { type: 'text/plain' })); } catch {}
+    }
+    renderTop();
+  }
+  function lookUp(r) { // show this rule in the results, with every filter cleared
+    resetFilters();
+    $('rule').value = r.Rule;
+    search();
+    $('count').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function topList(list, entries, meta) {
+    list.replaceChildren(...entries.map(([r, n]) => el('li', {}, el('button', {
+      type: 'button', title: `Search for ${r.Rule}`, onclick: () => lookUp(r)
+    }, [el('span', { class: 't-rule', text: r.Rule }), el('span', { class: 't-meta', text: `${r.Book}, p. ${r.Page} · ${meta(n)}` })]))));
+  }
+  function renderTop() {
+    // Only list rules that are still in the database, so renamed or removed records (or junk) never show.
+    const mine = Object.entries(lookups).map(([k, e]) => [byKey.get(k), e.n, e.t]).filter(([r]) => r)
+      .sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, TOP_MINE);
+    topList($('top-mine-list'), mine, (n) => `opened ${n}×`);
+    $('top-mine-note').hidden = mine.length > 0;
+    $('top-mine-clear').hidden = !mine.length;
+    const all = topAll.map((e) => [byKey.get(lookupKey({ Rule: e.rule, Book: e.book, Page: e.page })), e.n]).filter(([r]) => r).slice(0, TOP_ALL);
+    topList($('top-all-list'), all, (n) => `${n.toLocaleString()} look-up${n === 1 ? '' : 's'}`);
+    $('top-all').hidden = !all.length;
+  }
+  async function fetchTopAll() {
+    if (!COUNTER_URL) return;
+    try {
+      const res = await fetch(`${COUNTER_URL}/top?limit=${TOP_ALL * 3}`);
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      topAll = Array.isArray(data) ? data.filter((e) => e && typeof e.n === 'number') : [];
+      renderTop();
+    } catch (e) { console.warn('Could not load the most looked-up rules', e); }
+  }
+  function topInit() {
+    byKey.clear();
+    DB.forEach((r) => byKey.set(lookupKey(r), r));
+    lookups = load(LOOKUPS_KEY, {});
+    $('top-mine-clear').onclick = () => { lookups = {}; keep(LOOKUPS_KEY, lookups); renderTop(); };
+    renderTop();
+    fetchTopAll();
+  }
+
   function counts(fn) { const m = new Map(); DB.forEach((r) => [].concat(fn(r)).forEach((v) => m.set(v, (m.get(v) || 0) + 1))); return [...m].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })); }
 
   function start(data) {
@@ -1345,12 +1453,7 @@
       document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       search();
     }));
-    $('clear').addEventListener('click', () => {
-      $('rule').value = ''; userSorted = false; cat.clear(); book.clear(); mode = 'all';
-      $('match-filter').value = 'all';
-      document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === 'all')));
-      search(); $('rule').focus();
-    });
+    $('clear').addEventListener('click', () => { resetFilters(); search(); $('rule').focus(); });
     $('match-filter').addEventListener('change', search);
     $('page-size').addEventListener('change', () => {
       pageSize = Number($('page-size').value); page = 1; render();
@@ -1361,6 +1464,7 @@
     $('last-page').addEventListener('click', () => goToPage(totalPages()));
     $('page-jump').addEventListener('submit', (e) => { e.preventDefault(); goToPage(Number($('page-number').value)); });
     search();
+    topInit();
     pdfInit(bookList.map(([b]) => b));
   }
   async function loadData() {
