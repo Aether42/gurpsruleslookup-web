@@ -26,9 +26,11 @@ This project provides a searchable index of rules and their source references. I
 2. Enter a rule name or keyword in the **Rule** field.
 3. Optionally select a category, sourcebook, or DFRPG filter.
 4. Select **Search** to retrieve matching references.
-5. Consult the indicated page in your copy of the relevant publication for the complete rule.
+5. Click a result to open your local PDF at the indicated page. If you have not connected a matching PDF, the row opens the book's Warehouse 23 listing or searches the store for its title.
 
 Use **Clear** to reset the search or **Show more** to display additional results when available.
+
+Use **Connect my PDF folder** to match your own copies. Books can be identified by title, a GCS page-reference code, or a Steve Jackson Games product code. When a Basic Set reference offers multiple PDF editions, use the labeled **Ref** controls to pick one.
 
 ## Scope and Limitations
 

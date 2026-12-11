@@ -98,9 +98,12 @@
   thead th button:focus-visible { outline: 2px solid var(--gold); }
   tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
   tbody tr:hover > * { background: var(--table-hover); }
+  tr.result-row { cursor: pointer; }
+  .row-action { all: unset; cursor: pointer; }
+  .row-action:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   tbody th { font-weight: 600; }
   td.cat { color: var(--soft); } td.pg { text-align: right; white-space: nowrap; }
-  td.ref { color: var(--gold); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+  td.ref { color: var(--text); font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
   .df { display: inline-block; margin-left: 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; background: var(--gold); color: var(--bg); border-radius: 4px; padding: 2px 6px; vertical-align: 2px; }
   tr.divider td { background: var(--table-bg); color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; padding: 10px 18px; }
   tbody tr.divider:hover td { background: var(--table-bg); }
@@ -123,7 +126,8 @@
   .pdf-note { font-size: 13px; color: var(--muted); }
   .pdf-note.warn { color: #FF9B8A; }
   .pdf-off { width: 80px; height: 36px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 8px; text-align: right; }
-  button.reflink { all: unset; cursor: pointer; color: var(--gold); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+  button.reflink { all: unset; cursor: pointer; }
+  button.reflink, .ref-local { color: var(--gold); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
   button.reflink:hover { color: #FFE2A8; text-decoration-style: solid; }
   button.reflink:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; max-width: min(640px, calc(100vw - 32px)); background: #000; color: var(--text); border: 1px solid var(--gold); border-radius: 10px; padding: 14px 18px; font-size: 15px; line-height: 1.5; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
@@ -185,7 +189,7 @@
     <div class="pdf-bar">
       <div>
         <h2 id="pdf-h">Open results in your own PDFs</h2>
-        <p id="pdf-status" aria-live="polite">Connect the folder where you keep your GURPS PDFs, and the Refs in your results will open the book at the right page. Your PDFs stay on your computer: nothing is uploaded.</p>
+        <p id="pdf-status" aria-live="polite">Click a result to open its book in Warehouse 23. Connect your PDF folder to open your own copies at the right page. Your PDFs stay on your device.</p>
       </div>
       <div class="pdf-actions">
         <button type="button" class="btn primary" id="pdf-connect">Connect my PDF folder</button>
@@ -251,6 +255,309 @@
   </footer>
 </div>
 
+<!-- Product identifiers from the SJ Games Worldbook Index, GCS Page References, the rules index and Warehouse 23.
+     Rows contain [title, product handle or SKU, GCS codes, title aliases, publisher IDs]. -->
+<script type="application/json" id="book-catalog">
+[
+    ["Action 1: Heroes","SJG37-0307","ACT1","","action/action1"],
+    ["Action 2: Exploits","SJG37-0308","ACT2","","action/action2"],
+    ["Action 3: Furious Fists","SJG37-0312","ACT3","","action/action3"],
+    ["Action 4: Specialists","SJG37-0331","ACT4","","action/action4"],
+    ["Action 5: Dictionary of Danger","SJG37-0348","ACT5","","action/action5"],
+    ["Action 6: Tricked-Out Rides","SJG37-0358","ACT6","","action/action6"],
+    ["Action 7: Mercenaries","SJG37-0359","ACT7","","action/action7"],
+    ["Action 9: The City","SJG37-0377","ACT9","","action/action9"],
+    ["Action Adventure 1: Templar's Gold","SJG37-0375","ACTA1","","actionadventure1"],
+    ["Adaptations","SJG37-0153","AD"],
+    ["After the End 1: Wastelanders","SJG37-0335","ATE1","After the End 1","aftertheend/aftertheend1"],
+    ["After the End 2: The New World","SJG37-0336","ATE2","After the End 2","aftertheend/aftertheend2"],
+    ["Aliens: Sparrials","SJG37-1684","AS","","sparrials"],
+    ["Alphabet Arcane","SJG37-1121","AA"],
+    ["Alphabet Arcane: Lost Serifs","SJG37-1122","AALS"],
+    ["Banestorm","SJG31-2002","BS","","SJG01-2002"],
+    ["Banestorm: Abydos","SJG37-1680","BSA","","abydos"],
+    ["Basic Set: Campaigns","SJG31-0002","BX","","SJG01-0002 basic"],
+    ["Basic Set: Characters","SJG31-0001","","","SJG01-0001"],
+    ["Basic Set: Revised","gurps-basic-set-fourth-edition-revised-pdf","","Basic Set, Fourth Edition Revised","SJG01-0011 SJG31-0011 basicrevised"],
+    ["Big Lizzie","SJG37-1102","BL"],
+    ["Bio-Tech","SJG31-0103","BT","Bio-Tech (Second Edition)","Bio-Tech SJG01-0103"],
+    ["Boardroom and Curia","SJG37-0151","BC"],
+    ["Boardroom and Curia: Tomorrow Rides","SJG37-0159","BCTR","","tomorrowrides"],
+    ["Casey & Andy","SJG37-0601","CA","","caseyandandy"],
+    ["City Stats","SJG37-0138","CS"],
+    ["Creatures of the Night, Volume 1","SJG37-1560","CN1","Creatures of the Night 1","creaturesofthenight/creaturesofthenight1"],
+    ["Creatures of the Night, Volume 2","SJG37-1561","CN2","Creatures of the Night 2","creaturesofthenight/creaturesofthenight2"],
+    ["Creatures of the Night, Volume 3","SJG37-1562","CN3","Creatures of the Night 3","creaturesofthenight/creaturesofthenight3"],
+    ["Creatures of the Night, Volume 4","SJG37-1563","CN4","Creatures of the Night 4","creaturesofthenight/creaturesofthenight4"],
+    ["Creatures of the Night, Volume 5","SJG37-1564","CN5","Creatures of the Night 5","creaturesofthenight/creaturesofthenight5"],
+    ["Crusades","SJG37-0608","C"],
+    ["Delvers to Grow","delvers-to-grow-core-book-pdf","DTG","Delvers to Grow: Core Book"],
+    ["Disasters: Hurricane","SJG37-1711","DH","","hurricane"],
+    ["Disasters: Meltdown and Fallout","SJG37-1710","DMF","","meltdownandfallout"],
+    ["Dragons","SJG31-6540","DR","Dragons (4e Conversion)"],
+    ["Dungeon Fantasy 1: Adventurers","SJG37-0303","DF1","Dungeon Fantasy 1","SJG01-8971 dungeonfantasy/dungeonfantasy1"],
+    ["Dungeon Fantasy 10: Taverns","SJG37-0315","DF10","Dungeon Fantasy 10","dungeonfantasy/dungeonfantasy10"],
+    ["Dungeon Fantasy 11: Power-Ups","SJG37-0316","DF11","Dungeon Fantasy 11","dungeonfantasy/dungeonfantasy11"],
+    ["Dungeon Fantasy 12: Ninja","SJG37-0321","DF12","Dungeon Fantasy 12","dungeonfantasy/dungeonfantasy12"],
+    ["Dungeon Fantasy 13: Loadouts","SJG37-0323","DF13","Dungeon Fantasy 13","dungeonfantasy/dungeonfantasy13"],
+    ["Dungeon Fantasy 14: Psi","SJG37-0324","DF14","Dungeon Fantasy 14","dungeonfantasy/dungeonfantasy14"],
+    ["Dungeon Fantasy 15: Henchmen","SJG37-0326","DF15","Dungeon Fantasy 15","dungeonfantasy/dungeonfantasy15"],
+    ["Dungeon Fantasy 16: Wilderness Adventures","SJG37-0327","DF16","Dungeon Fantasy 16","dungeonfantasy/dungeonfantasy16"],
+    ["Dungeon Fantasy 17: Guilds","SJG37-0333","DF17","Dungeon Fantasy 17","dungeonfantasy/dungeonfantasy17"],
+    ["Dungeon Fantasy 18: Power Items","SJG37-0334","DF18","Dungeon Fantasy 18","dungeonfantasy/dungeonfantasy18"],
+    ["Dungeon Fantasy 19: Incantation Magic","SJG37-0340","DF19","Dungeon Fantasy 19","dungeonfantasy/dungeonfantasy19"],
+    ["Dungeon Fantasy 2: Dungeons","SJG37-0304","DF2","Dungeon Fantasy 2","SJG01-8972 dungeonfantasy/dungeonfantasy2"],
+    ["Dungeon Fantasy 20: Slayers","SJG37-0350","DF20","Dungeon Fantasy 20","dungeonfantasy/dungeonfantasy20"],
+    ["Dungeon Fantasy 21: Megadungeons","SJG37-0356","DF21","","dungeonfantasy/dungeonfantasy21"],
+    ["Dungeon Fantasy 22: Gates","SJG37-0373","DF22","Dungeon Fantasy 22","dungeonfantasy/dungeonfantasy22"],
+    ["Dungeon Fantasy 23: Twists","SJG37-0369","DF23","","dungeonfantasy/dungeonfantasy23"],
+    ["Dungeon Fantasy 24: Finer Points","dungeon-fantasy-24-finer-points","DF24","Dungeon Fantasy 24","SJG37-0382 dungeonfantasy/dungeonfantasy24"],
+    ["Dungeon Fantasy 3: The Next Level","SJG37-0305","DF3","Dungeon Fantasy 3","SJG01-8973 dungeonfantasy/dungeonfantasy3"],
+    ["Dungeon Fantasy 4: Sages","SJG37-0306","DF4","Dungeon Fantasy 4","SJG01-8974 dungeonfantasy/dungeonfantasy4/ "],
+    ["Dungeon Fantasy 5: Allies","SJG37-0309","DF5","Dungeon Fantasy 5","dungeonfantasy/dungeonfantasy5"],
+    ["Dungeon Fantasy 6: 40 Artifacts","SJG37-0310","DF6","Dungeon Fantasy 6","dungeonfantasy/dungeonfantasy6"],
+    ["Dungeon Fantasy 7: Clerics","SJG37-0311","DF7","Dungeon Fantasy 7","dungeonfantasy/dungeonfantasy7"],
+    ["Dungeon Fantasy 8: Treasure Tables","SJG37-0313","DF8","Dungeon Fantasy 8","dungeonfantasy/dungeonfantasy8"],
+    ["Dungeon Fantasy 9: Summoners","SJG37-0314","DF9","Dungeon Fantasy 9","dungeonfantasy/dungeonfantasy9"],
+    ["Dungeon Fantasy Adventure 1: Mirror of the Fire Demon","SJG37-0325","DFA1","","dungeonfantasyadventure1"],
+    ["Dungeon Fantasy Adventure 2: Tomb of the Dragon King","SJG37-0345","DFA2","","dungeonfantasyadventure2"],
+    ["Dungeon Fantasy Adventure 3: Deep Night and the Star","SJG37-0355","DFA3","","dungeonfantasyadventure3"],
+    ["Dungeon Fantasy Adventure 4: Two-Page Dungeons","SJG37-0372","DFA4","","dungeonfantasyadventure4"],
+    ["Dungeon Fantasy Companion 1","dungeon-fantasy-companion","DFRC1 DFMI1 DFT","Dungeon Fantasy Companion|Dungeon Fantasy Magic Items 1|Dungeon Fantasy RPG: Traps","SJG31-6098"],
+    ["Dungeon Fantasy Companion 2","dungeon-fantasy-companion-2","DFRC2","","SJG31-1010"],
+    ["Dungeon Fantasy Companion 3","dungeon-fantasy-companion-3","DFRC3","","SJG31-1014"],
+    ["Dungeon Fantasy Denizens: Barbarians","SJG37-0330","DFDB","","dungeonfantasy/barbarians"],
+    ["Dungeon Fantasy Denizens: Swashbucklers","SJG37-0341","DFDS","","dungeonfantasy/swashbucklers"],
+    ["Dungeon Fantasy Denizens: Thieves","SJG37-0378","DFDT","","dungeonfantasy/thieves"],
+    ["Dungeon Fantasy Encounters 1: The Pagoda of Worlds","SJG37-0342","DFE1","","dungeonfantasyencounters1"],
+    ["Dungeon Fantasy Encounters 2: The Room","SJG37-0362","DFE2","","dungeonfantasyencounters2"],
+    ["Dungeon Fantasy Encounters 3: The Carnival of Madness","SJG37-0363","DFE3","","dungeonfantasyencounters3"],
+    ["Dungeon Fantasy Encounters 4: Ring Fort","SJG37-0370","DFE4","","dungeonfantasyencounters4"],
+    ["Dungeon Fantasy Monsters 1","SJG37-0322","DFM1"],
+    ["Dungeon Fantasy Monsters 2: Icky Goo","SJG37-0329","DFM2","","dungeonfantasymonsters2"],
+    ["Dungeon Fantasy Monsters 3: Born of Myth & Magic","SJG37-0338","DFM3","","dungeonfantasymonsters3"],
+    ["Dungeon Fantasy Monsters 4: Dragons","SJG37-0346","DFM4","","dungeonfantasymonsters4"],
+    ["Dungeon Fantasy Monsters 5: Demons","SJG37-0367","DFM5","","dungeonfantasymonsters5"],
+    ["Dungeon Fantasy Monsters 6: Tiny Terrors","gurps-dungeon-fantasy-monsters-6-tiny-terrors","DFM6","","SJG37-0384 dungeonfantasymonsters6"],
+    ["Dungeon Fantasy RPG: Adventurers","dungeon-fantasy-roleplaying-game-pdf","DFA DFM DFS DFX","Dungeon Fantasy RPG: Exploits|Dungeon Fantasy RPG: Monsters|Dungeon Fantasy RPG: Spells","SJG01-1005 SJG31-1005"],
+    ["Dungeon Fantasy RPG: Monsters 2","dungeon-fantasy-monsters-2-pdf","DFRM2","","SJG01-1007 SJG31-1007"],
+    ["Dungeon Fantasy Setting: Caverntown","SJG37-0343","DFSC","","dungeonfantasy/caverntown"],
+    ["Dungeon Fantasy Treasures 1: Glittering Prizes","SJG37-0332","DFT1","Dungeon Fantasy Treasures 1","dungeonfantasytreasures1"],
+    ["Dungeon Fantasy Treasures 2: Epic Treasures","SJG37-0337","DFT2","","dungeonfantasytreasures2"],
+    ["Dungeon Fantasy Treasures 3: Artifacts of Felltower","SJG37-0351","DFT3","","dungeonfantasytreasures3"],
+    ["Dungeon Fantasy Treasures 4: Mixed Blessings","SJG37-0364","DFT4","","dungeonfantasytreasures4"],
+    ["Encounters: The Harrowed Hearts Club","SJG37-1161","EHHC","","encounters/harrowedheartsclub"],
+    ["Encounters: The Mysterious Airfield","SJG37-1162","EMA","","encounters/mysteriousairfield"],
+    ["Fantasy","SJG31-1001","F","","SJG01-1001"],
+    ["Fantasy Folk: Elves","SJG37-1751","FFE","","elves"],
+    ["Fantasy Folk: Fishfolk","gurps-fantasy-folk-fishfolk","FFF","","SJG37-1756 fishfolk"],
+    ["Fantasy Folk: Goblins and Hobgoblins","gurps-fantasy-folk-goblins-and-hobgoblins","FFGH","","SJG37-1752 goblinsandhobgoblins"],
+    ["Fantasy Folk: Kobolds","gurps-fantasy-folk-kobolds","FFK","","SJG37-1753 kobolds"],
+    ["Fantasy Folk: The Reptilian Races","gurps-fantasy-folk-the-reptilian-races","FFRR","","SJG37-1755 reptilianraces"],
+    ["Fantasy Folk: Winged Folk","gurps-fantasy-folk-winged-folk","FFWF","","SJG37-1754 wingedfolk"],
+    ["Fantasy-Tech 1: The Edge of Reality","SJG37-1664","FT1","Fantasy Tech 1","fantasy-tech/fantasy-tech1"],
+    ["Fantasy-Tech 2: Weapons of Fantasy","SJG37-1669","FT2","Fantasy Tech 2","fantasy-tech/fantasy-tech2"],
+    ["Fantasy: Portal Realms","SJG37-1691","FPR","","portalrealms"],
+    ["Federation","ADB8402","FED"],
+    ["Furries","SJG37-0365","FUR"],
+    ["Future History","SJG37-0376","FH"],
+    ["Gun Fu","SJG37-0133","GF"],
+    ["Gun Stats","gurps-gun-stats","GS","","SJG37-0167"],
+    ["Hand of Asgard","hand-of-asgard-pdf","HOA"],
+    ["High-Tech","SJG31-0106","HT","High-Tech (Fourth Edition)","SJG01-0106 high-tech"],
+    ["High-Tech: Adventure Guns","SJG37-1633","HTAG","","adventureguns"],
+    ["High-Tech: Electricity and Electronics","SJG37-1634","HTEE","","electricityandelectronics"],
+    ["High-Tech: Pulp Guns 1","SJG37-1631","HTPG1","","pulpguns/pulpguns1"],
+    ["High-Tech: Pulp Guns 2","SJG37-1632","HTPG2","","pulpguns/pulpguns2"],
+    ["High-Tech: Weapon Tables","SJG37-0205","HTWT","","weapontables"],
+    ["Horror","SJG31-1003","H","Horror (Fourth Edition)","SJG01-1003"],
+    ["Horror: Beyond the Pale","SJG37-1192","HBP","","beyondthepale"],
+    ["Horror: The Madness Dossier","SJG37-1682","HMD","","madnessdossier"],
+    ["Hot Spots: Constantinople, 527-1204 A.D.","SJG37-0661","HSC","","hotspots/constantinople"],
+    ["Hot Spots: Renaissance Florence","SJG37-0660","HSRF","","hotspots/renaissanceflorence"],
+    ["Hot Spots: Renaissance Venice","SJG37-0663","HSRV","","hotspots/renaissancevenice"],
+    ["Hot Spots: Sriwijaya","SJG37-0665","HSS","","hotspots/sriwijaya"],
+    ["Hot Spots: The Incense Trail","SJG37-0664","HSIT","","hotspots/incensetrail"],
+    ["Hot Spots: The Silk Road","SJG37-0662","HSSR","","hotspots/silkroad"],
+    ["How to Be a GURPS GM","SJG37-0034","HOW"],
+    ["How to be a GURPS GM: Combat Encounters","how-to-be-a-gurps-gm-combat-encounters","HOWCE","","SJG37-0368 howtobeagurpsgmce"],
+    ["How to be a GURPS GM: Counting Heads","how-to-be-a-gurps-gm-counting-heads","HOWCH","","SJG37-0380 howtobeagurpsgmch"],
+    ["How to be a GURPS GM: High-Powered Origins","SJG37-0374","HOWHPO","","howtobeagurpsgmhpo"],
+    ["How to be a GURPS GM: Improvising","how-to-be-a-gurps-gm-improvising","HOWI","","SJG37-0379 howtobeagurpsgmimprov"],
+    ["How to be a GURPS GM: Managing Expectations","SJG37-0366","HOWME","","howtobeagurpsgmme"],
+    ["How to Be a GURPS GM: Ritual Path Magic","SJG37-0357","HOWRPM","","howtobeagurpsgmrpm"],
+    ["Infinite Worlds","SJG31-2001","IW","","SJG01-2001"],
+    ["Infinite Worlds: Britannica-6","SJG37-0605","IWB","","britannica-6"],
+    ["Infinite Worlds: Collegio Januari","SJG37-0606","IWCJ","","collegiojanuari"],
+    ["Infinite Worlds: Lost Worlds","SJG37-1671","IWLW","","lostworlds"],
+    ["Infinite Worlds: The Osiris Worlds","SJG37-1674","IWOW","","osirisworlds"],
+    ["Infinite Worlds: Worlds of Horror","SJG37-1673","IWWH","","worldsofhorror"],
+    ["Klingons","ADB8403","KL"],
+    ["Lair of the Fat Man","SJG37-1101","LFM"],
+    ["Lands Out of Time","SJG37-0602","LOT"],
+    ["Lite","SJG31-0004","L","Lite (Fourth Edition)","SJG01-0004"],
+    ["Loadouts: Low-Tech Armor","SJG37-1581","LOLTA","","loadouts/lowtecharmor"],
+    ["Loadouts: Monster Hunters","SJG37-1580","LOMH","","loadouts/monsterhunters"],
+    ["Loadouts: Starship Crew","gurps-loadouts-starship-crew","LOSC","","SJG37-1582 loadouts/starshipcrew"],
+    ["Locations: Hellsgate","SJG37-1413","LH","","locations/hellsgate"],
+    ["Locations: Metro of Madness","SJG37-1411","LMM","","locations/metroofmadness"],
+    ["Locations: St. George's Cathedral","SJG37-1415","LSGC","","locations/stgeorgescathedral"],
+    ["Locations: Tower of Octavius","SJG37-1412","LTO","","locations/towerofoctavius"],
+    ["Locations: Worminghall","SJG37-1414","LW","","locations/worminghall"],
+    ["Low-Tech","SJG31-0108","LT","Low-Tech (Second Edition)","SJG01-0108 low-tech"],
+    ["Low-Tech Companion 1: Philosophers and Kings","SJG37-1661","LTC1","Low Tech Companion 1","Low-Tech/companion1"],
+    ["Low-Tech Companion 2: Weapons and Warriors","SJG37-1662","LTC2","Low Tech Companion 2","Low-Tech/companion2"],
+    ["Low-Tech Companion 3: Daily Life and Economics","SJG37-1663","LTC3","Low Tech Companion 3","Low-Tech/companion3"],
+    ["Low-Tech: Instant Armor","SJG37-1666","LTIA","","instantarmor"],
+    ["MacGuffin Alphabet","SJG37-1120","MGA"],
+    ["Magic","SJG31-0101","M","","SJG01-0101"],
+    ["Magic: Artillery Spells","SJG37-0154","MAS","","Magic/artilleryspells"],
+    ["Magic: Death Spells","SJG37-0148","MDS","","Magic/deathspells"],
+    ["Magic: Plant Spells","SJG37-0136","MPS","","Magic/plantspells"],
+    ["Magic: The Least of Spells","SJG37-0160","MTLOS","","Magic/theleastofspells"],
+    ["Magical Styles: Dungeon Magic","SJG37-1655","MSDM","","dungeonmagic"],
+    ["Magical Styles: Horror Magic","SJG37-1659","MSHM","","horrormagic"],
+    ["Magical Styles: Modern Magic","gurps-magical-styles-modern-magic","MSMM","","SJG37-1761 modernmagic"],
+    ["Magical Styles: Traditional Styles","gurps-magical-styles-traditional-styles","MSTM","","SJG37-1660 traditionalstyles"],
+    ["Martial Arts","SJG31-0105","MA","","SJG01-0105"],
+    ["Martial Arts: Fairbairn Close Combat Systems","SJG37-1641","MAFCCS","","fairbairn"],
+    ["Martial Arts: Gladiators","SJG37-1642","MAG","","martialarts/gladiators"],
+    ["Martial Arts: Technical Grappling","SJG37-1644","MATG","","MartialArts/technicalgrappling"],
+    ["Martial Arts: Yrth Fighting Styles","SJG37-1681","MAYFS","","MartialArts/yrthfightingstyles"],
+    ["Mass Combat","SJG37-0131","MC","","SJG01-6197"],
+    ["Meta-Tech","gurps-meta-tech-pdf","MT","","SJG37-1670 meta-tech"],
+    ["Monster Hunters 1: Champions","SJG37-0317","MH1","","monsterhunters/monsterhunters1"],
+    ["Monster Hunters 2: The Mission","SJG37-0318","MH2","","monsterhunters/monsterhunters2"],
+    ["Monster Hunters 3: The Enemy","SJG37-0319","MH3","","monsterhunters/monsterhunters3"],
+    ["Monster Hunters 4: Sidekicks","SJG37-0320","MH4","","monsterhunters/monsterhunters4"],
+    ["Monster Hunters 5: Applied Xenology","SJG37-0328","MH5","","monsterhunters/monsterhunters5"],
+    ["Monster Hunters 6: Holy Hunters","SJG37-0347","MH6","","monsterhunters/monsterhunters6"],
+    ["Monster Hunters Encounters 1","SJG37-0360","MHE1"],
+    ["Monster Hunters Power-Ups 1","SJG37-0352","MHPU1","","monsterhunterspower-ups1"],
+    ["Mysteries","SJG37-0301","MYST","","SJG01-7999"],
+    ["Nordlondr Bestiary and Enemies","nordlondr-ovinabokin-bestiary-and-enemies-book","NBE","Nordlondr Ovinabokin: Bestiary and Enemies Book"],
+    ["Nordlondr Folk","nordlondr-folk-pdf","NF"],
+    ["Power-Ups 1: Imbuements","SJG37-0128","PU1","","SJG01-8991 power-ups/power-ups1/ "],
+    ["Power-Ups 10: Skill Trees","gurps-power-ups-10-skill-trees","PU10","","SJG37-0165 power-ups/power-ups10"],
+    ["Power-Ups 2: Perks","SJG37-0129","PU2","","power-ups/power-ups2"],
+    ["Power-Ups 3: Talents","SJG37-0141","PU3","","power-ups/power-ups3"],
+    ["Power-Ups 4: Enhancements","SJG37-0142","PU4","","power-ups/power-ups4"],
+    ["Power-Ups 5: Impulse Buys","SJG37-0143","PU5","","power-ups/power-ups5"],
+    ["Power-Ups 6: Quirks","SJG37-0145","PU6","","power-ups/power-ups6"],
+    ["Power-Ups 7: Wildcard Skills","SJG37-0146","PU7","","power-ups/power-ups7"],
+    ["Power-Ups 8: Limitations","SJG37-0149","PU8","","power-ups/power-ups8"],
+    ["Power-Ups 9: Alternate Attributes","SJG37-0157","PU9","","power-ups/power-ups9"],
+    ["Powers","SJG31-0102","P","","SJG01-0102"],
+    ["Powers: Divine Favor","SJG37-0139","PDF","","divinefavor"],
+    ["Powers: Enhanced Senses","SJG37-0150","PES","","enhancedsenses"],
+    ["Powers: The Weird","SJG37-0152","PW","","theweird"],
+    ["Powers: Totems and Nature Spirits","SJG37-0155","PTNS","","totemsandnaturespirits"],
+    ["Psi-Tech","SJG37-1665","PT","","psi-tech"],
+    ["Psionic Campaigns","SJG37-0135","PC"],
+    ["Psionic Powers","SJG37-0132","PSI","","SJG01-6198"],
+    ["Psis","SJG37-0137","PSIS"],
+    ["Pyramid #3/1","pyramid-number-3-slash-01-tools-of-the-trade-wizards","PY1","","SJG37-2601"],
+    ["Pyramid #3/101","pyramid-number-3-slash-101-humor","PY101","","SJG37-2701"],
+    ["Pyramid #3/109","pyramid-number-3-slash-109-thaumatology-v","PY109","","SJG37-2709"],
+    ["Pyramid #3/11","pyramid-number-3-slash-11-cinematic-locations","PY11","","SJG37-2611"],
+    ["Pyramid #3/111","pyramid-number-3-slash-111-combat-ii","PY111","","SJG37-2711"],
+    ["Pyramid #3/113","pyramid-number-3-slash-113-dungeon-fantasies","PY113","","SJG37-2713"],
+    ["Pyramid #3/114","pyramid-number-3-slash-114-mind-over-magic","PY114","","SJG37-2714"],
+    ["Pyramid #3/120","pyramid-number-3-slash-120-alternate-gurps-v","PY120","","SJG37-2720"],
+    ["Pyramid #3/14","pyramid-number-3-slash-14-martial-arts","PY14","","SJG37-2614"],
+    ["Pyramid #3/25","pyramid-number-3-slash-25-epic-magic","PY25","","SJG37-2625"],
+    ["Pyramid #3/26","pyramid-number-3-slash-26-underwater-adventures","PY26","","SJG37-2626"],
+    ["Pyramid #3/27","pyramid-number-3-slash-27-monsters-in-space","PY27","","SJG37-2627"],
+    ["Pyramid #3/29","pyramid-number-3-slash-29-psionics","PY29","","SJG37-2629"],
+    ["Pyramid #3/33","pyramid-number-3-slash-33-low-tech","PY33","","SJG37-2633"],
+    ["Pyramid #3/36","pyramid-number-3-slash-36-dungeon-fantasy","PY36","","SJG37-2636"],
+    ["Pyramid #3/37","pyramid-number-3-slash-37-tech-and-toys-ii","PY37","","SJG37-2637"],
+    ["Pyramid #3/45","pyramid-number-3-slash-45-monsters","PY45","","SJG37-2645"],
+    ["Pyramid #3/50","pyramid-number-3-slash-50-dungeon-fantasy-ii","PY50","","SJG37-2650"],
+    ["Pyramid #3/57","pyramid-number-3-slash-57-gunplay","PY57","","SJG37-2657"],
+    ["Pyramid #3/6","pyramid-number-3-slash-06-space-colony-alpha","PY6","","SJG37-2606"],
+    ["Pyramid #3/60","pyramid-number-3-slash-60-dungeon-fantasy-iii","PY60","","SJG37-2660"],
+    ["Pyramid #3/61","pyramid-number-3-slash-61-way-of-the-warrior","PY61","","SJG37-2661"],
+    ["Pyramid #3/63","pyramid-number-3-slash-63-infinite-worlds-ii","PY63","","SJG37-2663"],
+    ["Pyramid #3/68","pyramid-number-3-slash-68-natural-magic","PY68","","SJG37-2668"],
+    ["Pyramid #3/72","pyramid-number-3-slash-72-alternate-dungeons","PY72","","SJG37-2672"],
+    ["Pyramid #3/75","pyramid-number-3-slash-75-heros-jackpot","PY75","","SJG37-2675"],
+    ["Pyramid #3/78","SJG37-2678","PY78"],
+    ["Pyramid #3/82","pyramid-number-3-slash-82-magical-creations","PY82","","SJG37-2682"],
+    ["Pyramid #3/91","pyramid-number-3-slash-91-thaumatology-iv","PY91","","SJG37-2691"],
+    ["Pyramid #4/1","pyramid-number-four-slash-one-fantasy-magic-i","PY4-1","Pyramid #4/1: Fantasy/Magic I","SJG37-2751"],
+    ["Pyramid Dungeon Collection","SJG31-1008","PYDC"],
+    ["Pyramid: Dungeon Fantasy Collected","SJG37-2581","PDFC"],
+    ["Realm Management","SJG37-0161","RM"],
+    ["Reign of Steel: Read the Sky","SJG37-1191","RSRS","","readthesky"],
+    ["Reign of Steel: Will to Live","SJG37-0609","RSWL","","willtolive"],
+    ["Renaissance Venice: Spies of Venice","SJG37-0681","RVSV","","spiesofvenice"],
+    ["Romulans","ADB8404","ROM"],
+    ["SEALs in Vietnam","SJG37-0603","SEAL"],
+    ["Social Engineering","SJG37-0140","SE"],
+    ["Social Engineering: Back to School","SJG37-1668","SEBS","","backtoschool"],
+    ["Social Engineering: Keeping in Contact","SJG37-1692","SEKC","","keepingincontact"],
+    ["Social Engineering: Pulling Rank","SJG37-1667","SEPR","","pullingrank"],
+    ["Sorcery: Protection and Warning Spells","SJG37-1657","SPWS","","protectionandwarningspells"],
+    ["Sorcery: Sound Spells","SJG37-1658","SSS","","soundspells"],
+    ["Space","gurps-space-7","S","","SJG01-1002 SJG31-1002"],
+    ["Spaceships","SJG37-0120","SS1","Spaceships 1","SJG01-6199 spaceships/spaceships1"],
+    ["Spaceships 2: Traders, Liners, and Transports","SJG37-0121","SS2","","spaceships/spaceships2"],
+    ["Spaceships 3: Warships and Space Pirates","SJG37-0122","SS3","","spaceships/spaceships3"],
+    ["Spaceships 4: Fighters, Carriers, and Mecha","SJG37-0123","SS4","","spaceships/spaceships4"],
+    ["Spaceships 5: Exploration and Colony Spacecraft","SJG37-0124","SS5","","spaceships/spaceships5"],
+    ["Spaceships 6: Mining and Industrial Spacecraft","SJG37-0125","SS6","","spaceships/spaceships6"],
+    ["Spaceships 7: Divergent and Paranormal Tech","SJG37-0126","SS7","","spaceships/spaceships7"],
+    ["Spaceships 8: Transhuman Spacecraft","SJG37-0127","SS8","","spaceships/spaceships8"],
+    ["Steampunk 1: Settings and Style","SJG37-0339","SP1","Steampunk 1","steampunk/steampunk1"],
+    ["Steampunk 2: Steam and Shellfire","SJG37-0344","SP2","Steampunk 2","steampunk/steampunk2"],
+    ["Steampunk 3: Soldiers and Scientists","SJG37-0349","SP3","Steampunk 3","steampunk/steampunk3"],
+    ["Steampunk Setting: The Broken Clockwork World","SJG37-0354","BCW","","brokenclockworkworld"],
+    ["Supers","SJG37-0302","SU","","SJG01-7998"],
+    ["Supporting Cast: Age of Sail Pirate Crew","SJG37-1540","SCASPC","","ageofsailpiratecrew"],
+    ["Tactical Shooting","SJG37-0134","TS","","SJG01-6196"],
+    ["Tales of the Solar Patrol","SJG37-0604","TSP"],
+    ["Template Toolkit 1: Characters","SJG37-0147","TT1","","templatetoolkit1"],
+    ["Template Toolkit 2: Races","SJG37-0156","TT2","","templatetoolkit2"],
+    ["Template Toolkit 3: Starship Crew","SJG37-0158","TT3","","templatetoolkit3"],
+    ["Template Toolkit 4: Spirits","gurps-template-toolkit-4-spirits","TT4","","SJG37-0164 templatetoolkit4"],
+    ["Thaumatology","SJG31-0107","T","","SJG01-0107"],
+    ["Thaumatology: Age of Gold","SJG37-1651","TAG","","ageofgold"],
+    ["Thaumatology: Alchemical Baroque","SJG37-0607","TAB","","alchemicalbaroque"],
+    ["Thaumatology: Chinese Elemental Powers","SJG37-1654","TCEP","","chineseelementalpowers"],
+    ["Thaumatology: Magical Styles","SJG37-1652","TMS","","magicalstyles"],
+    ["Thaumatology: Ritual Path Magic","SJG37-1653","TRPM","","ritualpathmagic"],
+    ["Thaumatology: Sorcery","SJG37-1656","TSOR","","sorcery"],
+    ["Thaumatology: Urban Magics","SJG37-0130","TUM","","urbanmagics"],
+    ["The Green Madonna","SJG37-1103","GM","","greenmadonna"],
+    ["Transhuman Space: Bio-Tech 2100","SJG37-6716","THSBT"],
+    ["Transhuman Space: Bioroid Bazaar","SJG37-6715","THSBB"],
+    ["Transhuman Space: Changing Times","SJG37-6701","THSCT","","SJG01-8479"],
+    ["Transhuman Space: Cities on the Edge","SJG37-6711","THSCE"],
+    ["Transhuman Space: Martial Arts 2100","SJG37-6713","THSMA"],
+    ["Transhuman Space: Personnel Files 2 - The Meme Team","SJG37-6703","THSPF2"],
+    ["Transhuman Space: Personnel Files 3 - Wild Justice","SJG37-6704","THSPF3"],
+    ["Transhuman Space: Personnel Files 4 - Martingale Security","SJG37-6705","THSPF4"],
+    ["Transhuman Space: Personnel Files 5 - School Days 2100","SJG37-6706","THSPF5"],
+    ["Transhuman Space: Shell-Tech","SJG37-6702","THSST"],
+    ["Transhuman Space: Teralogos News - 2100, Fourth Quarter","SJG37-6707","THSTN1"],
+    ["Transhuman Space: Teralogos News - 2101, First Quarter","SJG37-6708","THSTN2"],
+    ["Transhuman Space: Teralogos News - 2101, Second Quarter","SJG37-6709","THSTN3"],
+    ["Transhuman Space: Teralogos News - 2101, Third Quarter","SJG37-6710","THSTN4"],
+    ["Transhuman Space: Transhuman Mysteries","SJG37-6712","THSTM"],
+    ["Transhuman Space: Wings of the Rising Sun","SJG37-6714","THSWRS"],
+    ["Traveller: Interstellar Wars","FFE31-2401","TIW","","SJG01-2401"],
+    ["Ultra-Lite","SJG37-0032","UL","","ultra-lite"],
+    ["Ultra-Tech","SJG31-0104","UT","","SJG01-0104 Ultra-Tech"],
+    ["Ultra-Tech: Weapon Tables","SJG37-0207","UTWT","","Ultra-Tech/weapontables"],
+    ["Underground Adventures","SJG37-0144","UA"],
+    ["Vehicles: Steampunk Conveyances","SJG37-1731","VSC","","steampunkconveyances"],
+    ["Vehicles: Transports of Fantasy","SJG37-1732","VTF","","transportsoffantasy"],
+    ["Vehicles: War Galleys","SJG37-1733","VWG","","wargalleys"],
+    ["Zombies","SJG31-1004","Z","","SJG01-1004"],
+    ["Zombies: Day One","SJG37-1683","ZDO","","dayone"]
+]
+</script>
 <script>
 (() => {
   // The database lives in Stefan's GitHub repository, so updates there show up here automatically
@@ -503,16 +810,79 @@
       if (sortKey === 'Score' && r._close && (i === 0 || !results[start + i - 1]._close)) {
         frag.append(el('tr', { class: 'divider' }, el('td', { colspan: String(cols.length), text: 'Close spellings — these may be what you meant' })));
       }
-      const name = el('th', { scope: 'row', text: r.Rule });
+      const targets = pdfTargets(r);
+      const shop = targets.length ? '' : warehouseUrl(r);
+      const openRow = () => targets.length ? launchPdf(r, targets[0]) : window.open(shop, '_blank', 'noopener,noreferrer');
+      const actionLabel = targets.length ? `Open ${pdfLabel(r, targets[0])}, page ${r.Page}` : 'Find this book at Warehouse 23';
+      const actionProps = { class: 'row-action', text: r.Rule, title: actionLabel, 'aria-label': `${r.Rule}: ${actionLabel} (new tab)` };
+      const action = shop
+        ? el('a', { ...actionProps, href: shop, target: '_blank', rel: 'noopener noreferrer' })
+        : el('button', { ...actionProps, type: 'button', onclick: openRow });
+      const name = el('th', { scope: 'row' }, action);
       if (r._df) name.append(el('span', { class: 'df', text: 'DFRPG' }));
-      const cells = { Rule: name, Category: el('td', { class: 'cat', text: r.Category.join('; ') }), Book: el('td', { text: r.Book }), Page: el('td', { class: 'pg', text: r.Page }), Link: refCell(r) };
-      frag.append(el('tr', {}, cols.map(([k]) => cells[k])));
+      const cells = { Rule: name, Category: el('td', { class: 'cat', text: r.Category.join('; ') }), Book: el('td', { text: r.Book }), Page: el('td', { class: 'pg', text: r.Page }), Link: refCell(r, targets) };
+      frag.append(el('tr', { class: 'result-row', onclick: (e) => {
+        if (!e.target.closest('a, button') && window.getSelection()?.type !== 'Range') openRow();
+      } }, cols.map(([k]) => cells[k])));
     }
     tbody.append(frag);
     const table = el('table', { 'aria-label': 'Rule search results', style: `min-width:${cols.length === 5 ? 760 : Math.max(280, Math.round(760 * widthTotal / 100))}px` }, [el('thead', {}, head), tbody]);
     const box = el('div', { class: 'tbox', tabindex: '0', role: 'region', 'aria-label': 'Scrollable rule search results' }, table);
     out.replaceChildren(box);
     updatePager(start, end);
+  }
+
+  /* ---------- book codes and store listings ---------- */
+  const catalogTitle = new Map(), catalogCode = new Map(), catalogId = new Map();
+  const referenceBooks = new Map();
+  const warehouse = 'https://warehouse23.com';
+  const titleKey = (value) => norm(value).replace(/^gurps /, '');
+  const storeId = (value) => String(value ?? '').trim().toLowerCase()
+    .replace(/^(?:https?:\/\/(?:www\.)?sjgames\.com)?\/?(?:gurps\/books\/)?/, '').replace(/\/$/, '');
+  const referenceCode = (value) => {
+    const ref = String(value ?? '').trim().toUpperCase();
+    return ref.match(/^([A-Z][A-Z0-9-]*)\s*:/)?.[1] ?? ref.match(/^[A-Z]+(?=\s*\d|$)/)?.[0] ?? '';
+  };
+  const stockCode = (value) => {
+    const sku = String(value ?? '').trim().replace(/^[#(\s]+/, '').match(/^(?:SJG\s*)?(\d{2}-\d{4}[A-Z]?(?:-\d+)?)(?=$|[\s):;,.])/i);
+    return sku ? 'SJG' + sku[1].toUpperCase() : '';
+  };
+  function addLookup(map, key, value) {
+    if (key && map.get(key) !== value) map.set(key, map.has(key) ? null : value);
+  }
+  for (const [title, product, codes = '', aliases = '', ids = ''] of JSON.parse($('book-catalog').textContent)) {
+    const listing = warehouse + '/products/' + product;
+    for (const name of [title, ...aliases.split('|')]) {
+      addLookup(catalogTitle, titleKey(name), listing);
+      addLookup(catalogId, titleKey(name).replace(/ /g, ''), listing);
+    }
+    for (const code of codes.split(' ')) addLookup(catalogCode, code, listing);
+    for (const id of [product, ...ids.split(' ')]) addLookup(catalogId, storeId(id), listing);
+  }
+  const listingFor = (title) => catalogTitle.get(titleKey(title));
+  const listingForId = (value) => catalogId.get(storeId(stockCode(value) || value));
+  function warehouseUrl(r) {
+    const sku = stockCode(r.Link) || stockCode(r.Book);
+    if (sku) {
+      const listing = listingForId(sku);
+      if (listing) return listing;
+    }
+    const code = referenceCode(r.Link);
+    const title = titleKey(r.Book);
+    const named = listingFor(r.Book) ?? listingForId(r.Book);
+    if (title === 'basic' || title === 'basic set' || (!named && code === 'B')) {
+      const page = pageNum(r.Page);
+      return listingFor(page > ORIGINAL_LAST_PAGE ? REVISED : page > CHARACTERS_LAST_PAGE ? 'Basic Set: Campaigns' : 'Basic Set: Characters');
+    }
+    if (named) return named;
+    const bookCode = String(r.Book).trim().toUpperCase();
+    const coded = catalogCode.get(bookCode) ?? catalogCode.get(referenceCode(bookCode)) ?? catalogCode.get(code);
+    if (coded) return coded;
+    const search = new URL('/search', warehouse);
+    const query = title && !r._df && !/^(gurps|pyramid)\b/i.test(r.Book) ? `GURPS ${r.Book}` : r.Book;
+    search.searchParams.set('type', 'product');
+    search.searchParams.set('q', sku || query || 'GURPS');
+    return search.href;
   }
 
   /* ---------- my PDFs: open a book at the right page ----------
@@ -602,12 +972,24 @@
     const nb = PDF.books.map((b) => { const n = bnorm(b); return { b, n, t: n.split(' '), nums: numsOf(n) }; });
     const best = {};
     const put = (book, s, path) => { const c = best[book]; if (!c || s > c.s || (s === c.s && path.length < c.path.length)) best[book] = { s, path }; };
+    const pdfListings = new Map();
+    for (const b of PDF.books) {
+      addLookup(pdfListings, listingFor(b === BASIC ? 'Basic Set: Characters' : b === CAMPAIGNS ? 'Basic Set: Campaigns' : b), b);
+    }
     for (const f of PDF.files.values()) {
       const fn = bnorm(f.name), ft = fn.split(' '), fset = new Set(ft);
       const full = new Set(bnorm(f.path.replace(/\//g, ' ')).split(' ')), fnums = numsOf(fn);
       const basicKey = basicPdfKey(f.name);
       if (basicKey) {
         if (PDF.books.includes(basicKey)) put(basicKey, 100, f.path);
+        continue;
+      }
+      const fileCode = f.name.replace(/\.pdf$/i, '').trim();
+      const refBook = referenceBooks.get(fileCode.toUpperCase());
+      // A bare "B" code does not identify a Basic Set volume.
+      const codedBook = refBook && refBook !== BASIC ? refBook : pdfListings.get(listingForId(fileCode));
+      if (codedBook && PDF.books.includes(codedBook)) {
+        put(codedBook, 100, f.path);
         continue;
       }
       let top = null;
@@ -712,25 +1094,29 @@
     setTimeout(() => URL.revokeObjectURL(url), 30 * 60 * 1000);
     console.info(`Opened ${hit.f.path} at PDF page ${pageIndex} (found by ${how})`);
   }
-  function refCell(r) {
+  const pdfLabel = (r, hit) => BASIC_PDF_LABELS[hit.book] ?? r.Book;
+  function launchPdf(r, hit) {
+    const label = pdfLabel(r, hit);
+    const win = window.open('', '_blank'); // Open during the click so pop-up blockers allow it.
+    if (!win) { notify('Your browser blocked the new tab. Allow pop-ups for this site and select the result again.'); return; }
+    win.opener = null;
+    try { win.document.title = `${label}, page ${r.Page}`; win.document.body.style.cssText = 'font:16px system-ui,sans-serif;background:#0A1730;color:#fff;padding:40px'; win.document.body.textContent = `Opening ${label} at page ${r.Page}…`; } catch {}
+    notify(`Opening ${label} at page ${r.Page} in a new tab…`, 3000);
+    openRef(r, hit, win).catch((e) => { try { win.close(); } catch {} notify(`Could not open the PDF: ${e.message}`); });
+  }
+  function refCell(r, targets) {
     const td = el('td', { class: 'ref' });
     if (!r.Link) return td;
-    const targets = pdfTargets(r);
     if (!targets.length) { td.textContent = r.Link; return td; }
     const sharedBasicRef = bnorm(r.Book) === 'basic';
     for (const hit of targets) {
-      const label = BASIC_PDF_LABELS[hit.book] ?? r.Book;
       const volume = BASIC_REF_LABELS[hit.book];
       const text = sharedBasicRef && volume ? `${r.Link} · ${volume}` : r.Link;
+      if (targets.length === 1) { td.append(el('span', { class: 'ref-local', text })); break; }
+      const label = pdfLabel(r, hit);
       td.append(el('div', {}, el('button', {
         type: 'button', class: 'reflink', text, title: `Open ${label}, page ${r.Page}`, 'aria-label': `${r.Link}: open ${label} at page ${r.Page}`,
-        onclick: () => {
-          const win = window.open('', '_blank'); // Open during the click so pop-up blockers allow it.
-          if (!win) { notify('Your browser blocked the new tab, so the PDF could not open. Allow pop-ups for this site (look for a blocked pop-up icon in the address bar), then click the Ref again.'); return; }
-          try { win.document.title = `${label}, page ${r.Page}`; win.document.body.style.cssText = 'font:16px system-ui,sans-serif;background:#0A1730;color:#fff;padding:40px'; win.document.body.textContent = `Opening ${label} at page ${r.Page}…`; } catch {}
-          notify(`Opening ${label} at page ${r.Page} in a new tab…`, 3000);
-          openRef(r, hit, win).catch((e) => { try { win.close(); } catch {} notify(`Could not open the PDF: ${e.message}`); });
-        }
+        onclick: () => launchPdf(r, hit)
       })));
     }
     return td;
@@ -751,14 +1137,14 @@
     const btn = $('pdf-connect');
     if (connected) {
       btn.textContent = 'Change folder'; btn.classList.remove('primary');
-      setStatus(`Connected to “${PDF.folder}”: ${PDF.files.size.toLocaleString()} PDFs found, ${matched} of ${PDF.books.length} books matched. Click a gold Ref in the results to open that page.` +
+      setStatus(`Connected to “${PDF.folder}”: ${PDF.files.size.toLocaleString()} PDFs found, ${matched} of ${PDF.books.length} books matched. Click any result to open its PDF or find it at Warehouse 23.` +
         (canRemember ? '' : ' This browser forgets the folder when you leave, so connect it again next visit. Your choices below are kept.'));
     } else if (PDF.dirHandle) {
       btn.textContent = `Reconnect “${PDF.dirHandle.name}”`; btn.classList.add('primary');
       setStatus('Your browser needs your OK to read your PDF folder again this visit. One click and you are set.');
     } else {
       btn.textContent = 'Connect my PDF folder'; btn.classList.add('primary');
-      setStatus('Connect the folder where you keep your GURPS PDFs, and the Refs in your results will open the book at the right page. Your PDFs stay on your computer: nothing is uploaded.');
+      setStatus('Click a result to open its book in Warehouse 23. Connect your PDF folder to open your own copies at the right page. Your PDFs stay on your device.');
     }
     if (!$('pdf-panel').hidden) buildPanel();
   }
@@ -859,12 +1245,15 @@
 
   function start(data) {
     $('out').replaceChildren();
+    referenceBooks.clear();
     DB = data.map((r) => {
       const Category = Array.isArray(r.Category) ? r.Category : String(r.Category || '').split(';').map((s) => s.trim()).filter(Boolean);
       const n = norm(r.Rule);
       const toks = [...new Set(n.split(' ').filter(Boolean))];
       toks.forEach((t) => { if (!STEM.has(t)) STEM.set(t, stem(t)); });
-      return { ...r, Category, Page: String(r.Page ?? ''), _norm: n, _snorm: n.split(' ').filter(Boolean).map((t) => STEM.get(t)).join(' '), _compact: n.replace(/ /g, ''), _toks: toks, _df: Category.includes(DF) };
+      const Book = String(r.Book ?? '').trim();
+      if (Book) addLookup(referenceBooks, referenceCode(r.Link), Book);
+      return { ...r, Book, Category, Page: String(r.Page ?? ''), _norm: n, _snorm: n.split(' ').filter(Boolean).map((t) => STEM.get(t)).join(' '), _compact: n.replace(/ /g, ''), _toks: toks, _df: Category.includes(DF) };
     });
     VOCAB = [...STEM.keys()];
     const bookList = counts((r) => r.Book);
