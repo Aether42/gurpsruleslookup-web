@@ -19,6 +19,7 @@ This project provides a searchable index of rules and their source references. I
 - Include all indexed records, restrict results to the Dungeon Fantasy Roleplaying Game (DFRPG), or exclude DFRPG material.
 - Locate relevant publications, page numbers, and reference codes.
 - Access the lookup tool directly through a web browser.
+- See your most looked-up rules in the page margin (kept in your browser). An optional counter service adds a site-wide **Most looked-up** list; see [counter/README.md](counter/README.md).
 
 ## Usage
 

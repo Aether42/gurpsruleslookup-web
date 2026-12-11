@@ -49,7 +49,7 @@
   .pop input { width: 100%; height: 38px; padding: 0 10px; font-size: 14px; border-color: var(--edge); margin-bottom: 6px; }
   .pop-actions { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 4px 6px; }
   .linkbtn { background: none; border: none; color: var(--gold); font: inherit; cursor: pointer; padding: 2px; }
-  .opts { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; }
+  .opts { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; }
   .opts label { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 6px; font-size: 15px; cursor: pointer; }
   .opts label:hover { background: var(--panel2); }
   .opts label[hidden] { display: none; }
@@ -139,6 +139,44 @@
   footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: #A9BBDD; text-align: center; }
   footer p { margin: 0 0 6px; }
   @media (max-width: 600px) { .panel { padding: 18px; } .notice { padding: 16px; } .bar > div { width: 100%; } .bar .btn { flex: 1; } }
+  /* ---------- margin panels (side columns on wide screens, panels under the results otherwise) ---------- */
+  .side { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+  .side-box { background: var(--panel2); border: 1px solid var(--edge); border-radius: 12px; padding: 16px 18px; }
+  .side-box h2 { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  .side-box .side-note { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .top-list { list-style: none; margin: 0; padding: 0; counter-reset: top; }
+  .top-list li { counter-increment: top; display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .top-list li:first-child { border-top: none; }
+  .top-list li::before { content: counter(top); flex: none; width: 18px; text-align: right; font-size: 13px; font-weight: 700; color: var(--gold); padding-top: 1px; }
+  .top-list button { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .top-list button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .top-list .t-rule { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  .top-list button:hover .t-rule { color: var(--gold); }
+  .top-list .t-meta { font-size: 12px; color: var(--muted); }
+  .side-box .linkbtn { margin-top: 8px; font-size: 12px; }
+  .side-box .btn.small { height: 34px; padding: 0 12px; font-size: 13px; margin-top: 10px; }
+  .top-list.plain { counter-reset: none; }
+  .top-list.plain li::before { content: none; }
+  .top-list li { align-items: flex-start; }
+  .top-list .x { all: unset; cursor: pointer; margin-left: auto; padding: 0 4px; color: var(--muted); font-size: 16px; line-height: 1.2; }
+  .top-list .x:hover { color: var(--gold); }
+  .top-list .x:focus-visible { outline: 2px solid var(--gold); }
+  .top-list a.t-link { text-decoration: none; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .top-list a.t-link:hover .t-rule { color: var(--gold); }
+  .day-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+  .own-bar { height: 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; margin: 6px 0 4px; }
+  .own-bar > span { display: block; height: 100%; background: var(--gold); }
+  .own-count { font-size: 15px; font-weight: 600; }
+  .side-sub { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--soft); }
+  .pin { all: unset; cursor: pointer; color: var(--muted); margin-right: 8px; font-size: 15px; }
+  .pin:hover, .pin[aria-pressed="true"] { color: var(--gold); }
+  .pin:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  @media (min-width: 1560px) {
+    .wrap { max-width: none; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1140px) minmax(220px, 1fr); column-gap: 28px; }
+    .wrap > * { grid-column: 2; }
+    .wrap > .side { grid-column: 3; grid-row: 1 / span 6; align-self: start; position: sticky; top: 24px; margin-top: 56px; width: 100%; max-width: 300px; max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; }
+    .wrap > .side.left { grid-column: 1; justify-self: end; }
+  }
 </style>
 </head>
 <body>
@@ -250,6 +288,43 @@
       </nav>
     </div>
   </section>
+
+  <aside class="side left" id="side-left" aria-label="Your rules at hand">
+    <section class="side-box" id="pins">
+      <h2 id="pins-h">Pinned rules</h2>
+      <p class="side-note" id="pins-note">Click ☆ next to any result to pin it here, like a GM screen. Click a pinned rule to open it.</p>
+      <ul class="top-list plain" id="pins-list" aria-labelledby="pins-h"></ul>
+      <button type="button" class="linkbtn" id="pins-clear" hidden>Unpin all</button>
+    </section>
+    <section class="side-box" id="recent">
+      <h2 id="recent-h">Recently viewed</h2>
+      <p class="side-note" id="recent-note">Rules you open show up here so you can jump back to them.</p>
+      <ul class="top-list plain" id="recent-list" aria-labelledby="recent-h"></ul>
+    </section>
+    <section class="side-box" id="daily">
+      <h2 id="daily-h">Today's picks</h2>
+      <ul class="top-list plain" id="daily-list" aria-labelledby="daily-h"></ul>
+      <button type="button" class="btn small" id="random-rule">🎲 Random rule</button>
+    </section>
+  </aside>
+
+  <aside class="side" id="side" aria-label="Most looked-up rules and your books">
+    <section class="side-box" id="top-all" hidden>
+      <h2 id="top-all-h">Most looked-up</h2>
+      <p class="side-note">Rules opened most often by everyone using this site.</p>
+      <ol class="top-list" id="top-all-list" aria-labelledby="top-all-h"></ol>
+    </section>
+    <section class="side-box" id="top-mine">
+      <h2 id="top-mine-h">Your most looked-up</h2>
+      <p class="side-note" id="top-mine-note">Rules you open show up here. This list stays in your browser.</p>
+      <ol class="top-list" id="top-mine-list" aria-labelledby="top-mine-h"></ol>
+      <button type="button" class="linkbtn" id="top-mine-clear" hidden>Clear my list</button>
+    </section>
+    <section class="side-box" id="owned">
+      <h2 id="owned-h">Your books</h2>
+      <div id="owned-body"></div>
+    </section>
+  </aside>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -641,7 +716,8 @@
     host.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { open(false); btn.focus(); } });
     const api = {
       host, selected: sel, open, onchange: () => {},
-      clear() { sel.clear(); rows.forEach((r) => (r._cb.checked = false)); filter.value = ''; rows.forEach((r) => (r.hidden = false)); nomatch.hidden = true; paint(); }
+      clear() { sel.clear(); rows.forEach((r) => (r._cb.checked = false)); filter.value = ''; rows.forEach((r) => (r.hidden = false)); nomatch.hidden = true; paint(); },
+      select(names) { api.clear(); names.forEach((n) => { const row = rows.find((r) => r._cb.value === n); if (row) { sel.add(n); row._cb.checked = true; } }); paint(); }
     };
     paint();
     return api;
@@ -819,7 +895,7 @@
       const picker = targets.length > 1 ? refPicker(r, targets) : null;
       const selectedTarget = () => targets[picker?.selectedIndex ?? 0];
       const shop = targets.length ? '' : warehouseUrl(r);
-      const openRow = () => targets.length ? launchPdf(r, selectedTarget()) : window.open(shop, '_blank', 'noopener,noreferrer');
+      const openRow = () => { recordLookup(r); targets.length ? launchPdf(r, selectedTarget()) : window.open(shop, '_blank', 'noopener,noreferrer'); };
       const labelAction = (control) => {
         const label = targets.length ? `Open ${pdfLabel(r, selectedTarget())}, page ${r.Page}` : 'Find this book at Warehouse 23';
         control.title = label;
@@ -827,10 +903,10 @@
       };
       const actionProps = { class: 'row-action', text: r.Rule };
       const action = shop
-        ? el('a', { ...actionProps, href: shop, target: '_blank', rel: 'noopener noreferrer' })
+        ? el('a', { ...actionProps, href: shop, target: '_blank', rel: 'noopener noreferrer', onclick: () => recordLookup(r) })
         : el('button', { ...actionProps, type: 'button', onclick: openRow });
       labelAction(action);
-      const name = el('th', { scope: 'row' }, action);
+      const name = el('th', { scope: 'row' }, [pinButton(r), action]);
       if (r._df) name.append(el('span', { class: 'df', text: 'DFRPG' }));
       const ref = el('td', { class: 'ref' });
       if (picker) {
@@ -1219,6 +1295,7 @@
       setStatus('Click a result to open its book in Warehouse 23. Connect your PDF folder to open your own copies at the right page. Your PDFs stay on your device.');
     }
     if (!$('pdf-panel').hidden) buildPanel();
+    renderOwned();
   }
   function buildPanel() {
     const dl = $('pdf-files');
@@ -1317,6 +1394,191 @@
   /* ---------- wiring ---------- */
   let cat, book, timer;
   const live = () => { clearTimeout(timer); timer = setTimeout(search, 150); };
+  function resetFilters() {
+    $('rule').value = ''; userSorted = false; cat.clear(); book.clear(); mode = 'all';
+    $('match-filter').value = 'all';
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === 'all')));
+  }
+  /* ---------- most looked-up rules (margin) ----------
+     Every result someone opens (PDF or store link) counts as one look-up. Each browser keeps its own
+     counts in localStorage. If COUNTER_URL points at the counter service (see counter/README.md),
+     look-ups are also sent there and the site-wide top list is shown too. Only the rule, book and
+     page are sent: nothing about the person. */
+  const COUNTER_URL = ''; // e.g. 'https://grl-counter.example.workers.dev'
+  const LOOKUPS_KEY = 'gurps-lookups';
+  const TOP_MINE = 8, TOP_ALL = 10, KEEP_MINE = 300;
+  const lookupKey = (r) => `${r.Rule}␟${r.Book}␟${r.Page}`;
+  const byKey = new Map();
+  let lookups = {}, topAll = [];
+  function recordLookup(r) {
+    const k = lookupKey(r);
+    const e = lookups[k] || (lookups[k] = { rule: r.Rule, book: r.Book, page: r.Page, n: 0 });
+    e.n++; e.t = Date.now();
+    const keys = Object.keys(lookups);
+    if (keys.length > KEEP_MINE) { // forget the least-used entries
+      keys.sort((a, b) => lookups[a].n - lookups[b].n || lookups[a].t - lookups[b].t)
+        .slice(0, keys.length - KEEP_MINE).forEach((x) => delete lookups[x]);
+    }
+    keep(LOOKUPS_KEY, lookups);
+    if (COUNTER_URL) {
+      const body = JSON.stringify({ rule: r.Rule, book: r.Book, page: r.Page });
+      // text/plain keeps this a "simple" request, so no CORS preflight; sendBeacon survives the new tab opening.
+      try { navigator.sendBeacon(`${COUNTER_URL}/hit`, new Blob([body], { type: 'text/plain' })); } catch {}
+    }
+    renderTop(); renderRecent();
+  }
+  function lookUp(r) { // show this rule in the results, with every filter cleared
+    resetFilters();
+    $('rule').value = r.Rule;
+    search();
+    $('count').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function topList(list, entries, meta) {
+    list.replaceChildren(...entries.map(([r, n]) => el('li', {}, el('button', {
+      type: 'button', title: `Search for ${r.Rule}`, onclick: () => lookUp(r)
+    }, [el('span', { class: 't-rule', text: r.Rule }), el('span', { class: 't-meta', text: `${r.Book}, p. ${r.Page} · ${meta(n)}` })]))));
+  }
+  function renderTop() {
+    // Only list rules that are still in the database, so renamed or removed records (or junk) never show.
+    const mine = Object.entries(lookups).map(([k, e]) => [byKey.get(k), e.n, e.t]).filter(([r]) => r)
+      .sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, TOP_MINE);
+    topList($('top-mine-list'), mine, (n) => `opened ${n}×`);
+    $('top-mine-note').hidden = mine.length > 0;
+    $('top-mine-clear').hidden = !mine.length;
+    const all = topAll.map((e) => [byKey.get(lookupKey({ Rule: e.rule, Book: e.book, Page: e.page })), e.n]).filter(([r]) => r).slice(0, TOP_ALL);
+    topList($('top-all-list'), all, (n) => `${n.toLocaleString()} look-up${n === 1 ? '' : 's'}`);
+    $('top-all').hidden = !all.length;
+  }
+  async function fetchTopAll() {
+    if (!COUNTER_URL) return;
+    try {
+      const res = await fetch(`${COUNTER_URL}/top?limit=${TOP_ALL * 3}`);
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      topAll = Array.isArray(data) ? data.filter((e) => e && typeof e.n === 'number') : [];
+      renderTop();
+    } catch (e) { console.warn('Could not load the most looked-up rules', e); }
+  }
+  function topInit() {
+    byKey.clear();
+    DB.forEach((r) => byKey.set(lookupKey(r), r));
+    lookups = load(LOOKUPS_KEY, {});
+    $('top-mine-clear').onclick = () => { lookups = {}; keep(LOOKUPS_KEY, lookups); renderTop(); };
+    renderTop();
+    fetchTopAll();
+  }
+
+  /* ---------- pinned rules, recently viewed, your books, today's picks (margin) ---------- */
+  const PINS_KEY = 'gurps-pins';
+  let pins = [];
+  const bookCounts = new Map();
+  function openRecord(r) { // same as clicking the result: your PDF if connected, otherwise the store
+    recordLookup(r);
+    const targets = pdfTargets(r);
+    if (targets.length) launchPdf(r, targets.find((t) => t.book === selectedRefs.get(r)) || targets[0]);
+    else window.open(warehouseUrl(r), '_blank', 'noopener,noreferrer');
+  }
+  const isPinned = (r) => pins.includes(lookupKey(r));
+  function togglePin(r) {
+    const k = lookupKey(r);
+    pins = isPinned(r) ? pins.filter((x) => x !== k) : [...pins, k];
+    keep(PINS_KEY, pins);
+    document.querySelectorAll('.pin').forEach((b) => { if (b._key === k) paintPin(b, r); });
+    renderPins();
+  }
+  function paintPin(b, r) {
+    const on = isPinned(r);
+    b.textContent = on ? '★' : '☆';
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Unpin' : 'Pin to your GM screen';
+    b.setAttribute('aria-label', `${on ? 'Unpin' : 'Pin'} ${r.Rule}, ${r.Book} p. ${r.Page}`);
+  }
+  function pinButton(r) {
+    const b = el('button', { type: 'button', class: 'pin', onclick: () => togglePin(r) });
+    b._key = lookupKey(r); paintPin(b, r);
+    return b;
+  }
+  const item = (r, meta, onclick, title, extra) => el('li', {}, [el('button', { type: 'button', title, onclick },
+    [el('span', { class: 't-rule', text: r.Rule }), el('span', { class: 't-meta', text: meta })]), extra]);
+  function renderPins() {
+    const list = pins.map((k) => byKey.get(k)).filter(Boolean);
+    $('pins-list').replaceChildren(...list.map((r) => item(r, `${r.Book}, p. ${r.Page}`, () => openRecord(r), `Open ${r.Rule}`,
+      el('button', { type: 'button', class: 'x', text: '×', title: 'Unpin', 'aria-label': `Unpin ${r.Rule}`, onclick: () => togglePin(r) }))));
+    $('pins-note').hidden = list.length > 0;
+    $('pins-clear').hidden = !list.length;
+  }
+  function ago(t) {
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `${h} hr ago`;
+    const d = Math.round(h / 24);
+    return d === 1 ? 'yesterday' : `${d} days ago`;
+  }
+  function renderRecent() {
+    const list = Object.entries(lookups).map(([k, e]) => [byKey.get(k), e.t]).filter(([r]) => r).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    $('recent-list').replaceChildren(...list.map(([r, t]) => item(r, `${r.Book}, p. ${r.Page} · ${ago(t)}`, () => openRecord(r), `Open ${r.Rule} again`)));
+    $('recent-note').hidden = list.length > 0;
+  }
+  function showBook(name) { // list every rule in one book
+    resetFilters(); book.select([name]); search();
+    $('count').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function renderOwned() {
+    const body = $('owned-body');
+    if (!body || !PDF.books.length) return;
+    if (!folderConnected()) {
+      body.replaceChildren(
+        el('p', { class: 'side-note', text: 'Connect your PDF folder to see which books you have and which ones you are missing.' }),
+        el('button', { type: 'button', class: 'btn small', text: PDF.dirHandle ? 'Reconnect my PDF folder' : 'Connect my PDF folder', onclick: () => $('pdf-connect').click() }));
+      return;
+    }
+    const owned = PDF.books.filter((b) => fileFor(b)), missing = PDF.books.filter((b) => !fileFor(b));
+    const pct = Math.round(owned.length / PDF.books.length * 100);
+    const top = missing.map((b) => [b, bookCounts.get(b) || 0]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    body.replaceChildren(
+      el('div', { class: 'own-count', text: `${owned.length} of ${PDF.books.length} books` }),
+      el('div', { class: 'own-bar', role: 'img', 'aria-label': `${pct}% of indexed books matched to a PDF` }, el('span', { style: `width:${pct}%` })),
+      el('p', { class: 'side-note', text: `${pct}% of the indexed books are matched to a PDF.` }),
+      top.length ? el('p', { class: 'side-sub', text: 'Missing books with the most rules' }) : null,
+      top.length ? el('ul', { class: 'top-list plain' }, top.map(([b, n]) => el('li', {}, el('a', {
+        class: 't-link', href: warehouseUrl({ Book: b, Link: '', Page: '' }), target: '_blank', rel: 'noopener noreferrer', title: `Find ${b} at Warehouse 23`
+      }, [el('span', { class: 't-rule', text: b }), el('span', { class: 't-meta', text: `${n.toLocaleString()} rules · Warehouse 23` })])))) : null,
+      missing.length ? el('button', { type: 'button', class: 'linkbtn', text: `See all ${missing.length} missing books`, onclick: () => {
+        $('pdf-only-missing').checked = true;
+        if ($('pdf-panel').hidden) $('pdf-manage').click(); else buildPanel();
+        $('pdf-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } }) : null);
+  }
+  function dayIndex(salt, n) { // the same pick for everyone all day, changing at midnight
+    const d = new Date(), s = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}:${salt}`;
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) % n;
+  }
+  function renderDaily(random) {
+    const r = random || DB[dayIndex('rule', DB.length)];
+    const books = [...bookCounts.keys()];
+    const b = books[dayIndex('book', books.length)];
+    $('daily-list').replaceChildren(
+      el('li', {}, el('button', { type: 'button', title: `Search for ${r.Rule}`, onclick: () => lookUp(r) }, [
+        el('span', { class: 'day-label', text: random ? 'Random rule' : 'Rule of the day' }),
+        el('span', { class: 't-rule', text: r.Rule }), el('span', { class: 't-meta', text: `${r.Book}, p. ${r.Page}` })])),
+      el('li', {}, el('button', { type: 'button', title: `Show every rule in ${b}`, onclick: () => showBook(b) }, [
+        el('span', { class: 'day-label', text: 'Book of the day' }),
+        el('span', { class: 't-rule', text: b }), el('span', { class: 't-meta', text: `${(bookCounts.get(b) || 0).toLocaleString()} rules indexed` })])));
+  }
+  function sideInit() {
+    bookCounts.clear();
+    DB.forEach((r) => bookCounts.set(r.Book, (bookCounts.get(r.Book) || 0) + 1));
+    pins = load(PINS_KEY, []);
+    if (!Array.isArray(pins)) pins = [];
+    $('pins-clear').onclick = () => { pins = []; keep(PINS_KEY, pins); document.querySelectorAll('.pin').forEach((b) => paintPin(b, byKey.get(b._key) || { Rule: '', Book: '', Page: '' })); renderPins(); };
+    $('random-rule').onclick = () => renderDaily(DB[Math.floor(Math.random() * DB.length)]);
+    renderPins(); renderRecent(); renderDaily(); renderOwned();
+  }
+
   function counts(fn) { const m = new Map(); DB.forEach((r) => [].concat(fn(r)).forEach((v) => m.set(v, (m.get(v) || 0) + 1))); return [...m].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })); }
 
   function start(data) {
@@ -1345,12 +1607,7 @@
       document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       search();
     }));
-    $('clear').addEventListener('click', () => {
-      $('rule').value = ''; userSorted = false; cat.clear(); book.clear(); mode = 'all';
-      $('match-filter').value = 'all';
-      document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === 'all')));
-      search(); $('rule').focus();
-    });
+    $('clear').addEventListener('click', () => { resetFilters(); search(); $('rule').focus(); });
     $('match-filter').addEventListener('change', search);
     $('page-size').addEventListener('change', () => {
       pageSize = Number($('page-size').value); page = 1; render();
@@ -1360,6 +1617,8 @@
     $('next-page').addEventListener('click', () => goToPage(page + 1));
     $('last-page').addEventListener('click', () => goToPage(totalPages()));
     $('page-jump').addEventListener('submit', (e) => { e.preventDefault(); goToPage(Number($('page-number').value)); });
+    topInit();
+    sideInit();
     search();
     pdfInit(bookList.map(([b]) => b));
   }
