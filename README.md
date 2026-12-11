@@ -30,7 +30,7 @@ This project provides a searchable index of rules and their source references. I
 
 Use **Clear** to reset the search or **Show more** to display additional results when available.
 
-Use **Connect my PDF folder** to match your own copies. Books can be identified by title, a GCS page-reference code, or a Steve Jackson Games product code. When a Basic Set reference offers multiple PDF editions, use the labeled **Ref** controls to pick one.
+Use **Connect my PDF folder** to match your own copies. A filename can be just the book title, such as `Psionic Powers.pdf`. A subtitle also works when it identifies a single book. GCS page-reference codes and Steve Jackson Games product codes are supported too. When a Basic Set reference offers multiple PDF editions, use the labeled **Ref** controls to pick one.
 
 ## Scope and Limitations
 
