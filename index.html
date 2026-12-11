@@ -14,10 +14,21 @@
     --line: #22396A; --edge: #2B4A82; --field: #3A5C99; --chip: #24427A;
     --text: #FFFFFF; --soft: #C9D6EE; --muted: #8FA3C8; --gold: #F2C46D;
     --table-bg: #000000; --table-head: #000000; --table-hover: #1A1D24; --table-line: #2A2F3A;
+    --gold-hi: #FFE2A8; --chip-hi: #2F5394; --warn: #FF9B8A; --toast-bg: #000000; --foot: #A9BBDD; --shadow: rgba(0,0,0,.5);
+    color-scheme: dark;
+  }
+  /* Light theme, picked in Settings (stored in localStorage, applied by the script in <head>). */
+  :root[data-theme="light"] {
+    --bg: #F3F0E8; --panel: #FFFFFF; --panel2: #FAF7F0; --pop: #FFFFFF;
+    --line: #E4DCCB; --edge: #D3C8B2; --field: #B3A68B; --chip: #EDE3CC;
+    --text: #18202E; --soft: #3D475A; --muted: #687285; --gold: #855600;
+    --table-bg: #FFFFFF; --table-head: #F4EEE1; --table-hover: #F7EFDC; --table-line: #ECE4D3;
+    --gold-hi: #5E3D00; --chip-hi: #E2D3B0; --warn: #B3261E; --toast-bg: #FFFFFF; --foot: #5B6578; --shadow: rgba(40,30,10,.18);
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
-  a { color: var(--gold); } a:hover { color: #FFE2A8; }
+  a { color: var(--gold); } a:hover { color: var(--gold-hi); }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; }
   header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 56px 0 32px; }
   .site-logo { display: block; width: 64px; height: 64px; object-fit: contain; }
@@ -41,10 +52,10 @@
   .ms-toggle .ph { color: var(--muted); font-size: 16px; }
   .ms-toggle .caret { margin-left: auto; color: var(--gold); }
   button.chip { display: inline-flex; align-items: center; gap: 6px; border: none; color: var(--text); font: inherit; font-size: 14px; padding: 4px 6px 4px 8px; cursor: pointer; }
-  button.chip:hover { background: #2F5394; }
+  button.chip:hover { background: var(--chip-hi); }
   button.chip .x { color: var(--gold); font-size: 16px; line-height: 1; }
   .chip { background: var(--chip); border-radius: 6px; padding: 4px 8px; font-size: 14px; }
-  .pop { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 10; background: var(--pop); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.5); padding: 10px; }
+  .pop { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 10; background: var(--pop); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 16px 40px var(--shadow); padding: 10px; }
   .pop[hidden] { display: none; }
   .pop input { width: 100%; height: 38px; padding: 0 10px; font-size: 14px; border-color: var(--edge); margin-bottom: 6px; }
   .pop-actions { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 4px 6px; }
@@ -69,7 +80,7 @@
   .summary { font-size: 14px; color: var(--soft); }
   .results-panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 16px; min-width: 0; }
   #pager[hidden] { display: none; }
-  select, .page-jump input { min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--field); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; color-scheme: dark; }
+  select, .page-jump input { min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--field); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
   .field select { width: 100%; height: 48px; border-radius: 10px; font-size: 15px; }
   .page-size { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .page-size label { font-size: 14px; color: var(--soft); }
@@ -127,16 +138,16 @@
   .pdf-note { font-size: 13px; color: var(--muted); }
   .pdf-pick .btn.browse { height: 36px; padding: 0 14px; font-size: 14px; flex: none; }
   .pdf-pick .btn.browse:hover { border-color: var(--gold); }
-  .pdf-note.warn { color: #FF9B8A; }
+  .pdf-note.warn { color: var(--warn); }
   .pdf-off { width: 80px; height: 36px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 8px; text-align: right; }
   button.reflink { all: unset; cursor: pointer; }
   .ref-controls { display: flex; align-items: center; gap: 10px; }
   button.reflink, .ref-local { color: var(--gold); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
-  button.reflink:hover { color: #FFE2A8; text-decoration-style: solid; }
+  button.reflink:hover { color: var(--gold-hi); text-decoration-style: solid; }
   button.reflink:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; max-width: min(640px, calc(100vw - 32px)); background: #000; color: var(--text); border: 1px solid var(--gold); border-radius: 10px; padding: 14px 18px; font-size: 15px; line-height: 1.5; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; max-width: min(640px, calc(100vw - 32px)); background: var(--toast-bg); color: var(--text); border: 1px solid var(--gold); border-radius: 10px; padding: 14px 18px; font-size: 15px; line-height: 1.5; box-shadow: 0 12px 32px var(--shadow); }
   .toast[hidden] { display: none; }
-  footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: #A9BBDD; text-align: center; }
+  footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: var(--foot); text-align: center; }
   footer p { margin: 0 0 6px; }
   @media (max-width: 600px) { .panel { padding: 18px; } .notice { padding: 16px; } .bar > div { width: 100%; } .bar .btn { flex: 1; } }
   /* ---------- margin panels (side columns on wide screens, panels under the results otherwise) ---------- */
@@ -208,10 +219,58 @@
     body[data-tab="search"] .side { display: none; }
     body:not([data-tab="search"]) .side-box:not([data-tab-panel~="active"]) { display: none; }
   }
-  }
+  /* ---------- settings: hidden panels drop out of every layout ---------- */
+  .side-box[hidden], .tabbar button[hidden] { display: none !important; }
+  body.no-panels .wrap { display: block; max-width: 1180px; }
+  body.no-panels .side, body.no-panels .tabbar { display: none !important; }
+  body.no-panels { padding-bottom: 0; }
+  .gear { position: absolute; top: 12px; right: 16px; z-index: 30; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .gear:hover { border-color: var(--gold); }
+  @media (max-width: 1023px) { body:not([data-tab="search"]) .gear { display: none; } }
+  .gear .ic { font-size: 17px; line-height: 1; }
+  #settings { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 24px; background: var(--panel); color: var(--text); border: 1px solid var(--edge); border-radius: 16px; box-shadow: 0 16px 40px var(--shadow); }
+  #settings::backdrop { background: rgba(0,0,0,.55); }
+  #settings h2 { margin: 0 0 18px; font-size: 20px; }
+  #settings fieldset { border: none; margin: 0 0 20px; padding: 0; }
+  #settings legend { padding: 0; margin-bottom: 10px; }
+  #settings .seg button { flex: 1; height: 36px; font-size: 14px; padding: 0 10px; }
+  #settings .opt { display: flex; align-items: center; gap: 10px; padding: 7px 2px; font-size: 15px; cursor: pointer; }
+  #settings .opt input { width: 18px; height: 18px; accent-color: var(--gold); flex: none; margin: 0; }
+  #settings .hint { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  #settings .s-foot { display: flex; justify-content: flex-end; }
+  #settings .s-foot .btn { height: 40px; }
 </style>
+<script>
+  /* Apply the saved theme before the page paints, so a light-theme visitor never sees a dark flash. */
+  (function () {
+    var t = 'dark';
+    try { t = (JSON.parse(localStorage.getItem('grl.prefs.v1')) || {}).theme || 'dark'; } catch (e) {}
+    if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 </head>
 <body data-tab="search">
+<button type="button" class="gear" id="settings-open" aria-haspopup="dialog" aria-controls="settings"><span class="ic" aria-hidden="true">⚙</span>Settings</button>
+<dialog id="settings" aria-labelledby="settings-h">
+  <form method="dialog">
+    <h2 id="settings-h">Settings</h2>
+    <fieldset>
+      <legend class="lbl">Theme</legend>
+      <div class="seg" role="group" aria-label="Theme" id="theme-seg">
+        <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme="auto" aria-pressed="false">Match device</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend class="lbl">Panels to show</legend>
+      <div id="panel-opts"></div>
+      <p class="hint">Hidden panels keep their contents. Turn them back on any time. Settings are saved in this browser only.</p>
+    </fieldset>
+    <div class="s-foot"><button type="submit" class="btn primary">Done</button></div>
+  </form>
+</dialog>
 <div class="wrap">
   <header>
     <img class="site-logo" src="ac-emblem.png" width="64" height="64" alt="">
@@ -220,7 +279,7 @@
   </header>
 
   <section class="notice">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F2C46D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px;color:var(--gold)" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
     <div>
       <h2>This tool tells you where to look — not what it says.</h2>
       <p>Search results give only the book, page and reference code for each rule. No rules text or other copyrighted material is reproduced here. If a result points to a book you don't own yet, please support the game and pick up the PDF from <a href="https://warehouse23.com" target="_blank" rel="noopener">Warehouse 23</a>.</p>
@@ -1690,6 +1749,46 @@
   }
   layoutInit();
 
+  /* ---------- settings: theme and which margin panels to show (saved per browser) ---------- */
+  const PREFS_KEY = 'grl.prefs.v1';
+  const PANELS = [['pins', 'Pinned rules'], ['recent', 'Recently viewed'], ['top', 'Most looked-up'], ['daily', "Today's picks"], ['owned', 'Your books']];
+  const prefs = { theme: 'dark', hidden: [], ...load(PREFS_KEY, {}) };
+  if (!Array.isArray(prefs.hidden)) prefs.hidden = [];
+  const lightMq = matchMedia('(prefers-color-scheme: light)');
+  function applyTheme() {
+    document.documentElement.dataset.theme = prefs.theme === 'auto' ? (lightMq.matches ? 'light' : 'dark') : prefs.theme;
+    document.querySelectorAll('#theme-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === prefs.theme)));
+  }
+  function applyPanels() {
+    const off = new Set(prefs.hidden);
+    PANELS.forEach(([id]) => { $(id).hidden = off.has(id); });
+    document.querySelectorAll('.tabbar button').forEach((b) => {
+      const ids = TAB_PANELS[b.dataset.tab];
+      b.hidden = !!ids && ids.every((id) => off.has(id));
+    });
+    document.body.classList.toggle('no-panels', PANELS.every(([id]) => off.has(id)));
+    const cur = TAB_PANELS[document.body.dataset.tab];
+    if (cur && cur.every((id) => off.has(id))) setTab('search');
+  }
+  function settingsInit() {
+    $('panel-opts').replaceChildren(...PANELS.map(([id, name]) => {
+      const box = el('input', { type: 'checkbox', onchange: () => {
+        prefs.hidden = box.checked ? prefs.hidden.filter((h) => h !== id) : [...new Set([...prefs.hidden, id])];
+        keep(PREFS_KEY, prefs); applyPanels();
+      } });
+      box.checked = !prefs.hidden.includes(id);
+      return el('label', { class: 'opt' }, [box, el('span', { text: name })]);
+    }));
+    document.querySelectorAll('#theme-seg button').forEach((b) => b.addEventListener('click', () => {
+      prefs.theme = b.dataset.theme; keep(PREFS_KEY, prefs); applyTheme();
+    }));
+    lightMq.addEventListener('change', () => { if (prefs.theme === 'auto') applyTheme(); });
+    $('settings-open').addEventListener('click', () => $('settings').showModal());
+    $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) $('settings').close(); }); // click outside closes
+    applyTheme(); applyPanels();
+  }
+  settingsInit();
+
   function counts(fn) { const m = new Map(); DB.forEach((r) => [].concat(fn(r)).forEach((v) => m.set(v, (m.get(v) || 0) + 1))); return [...m].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })); }
 
   function start(data) {
@@ -1764,7 +1863,7 @@
     });
     $('out').replaceChildren(el('div', { class: 'empty' }, [
       el('p', { style: 'margin:0 0 14px;line-height:1.6', text: why }),
-      el('label', { for: 'pick', style: 'display:block;margin-bottom:8px;color:#fff;font-weight:600', text: `Load ${DATA_URL} by hand:` }),
+      el('label', { for: 'pick', style: 'display:block;margin-bottom:8px;color:var(--text);font-weight:600', text: `Load ${DATA_URL} by hand:` }),
       pick
     ]));
   });
