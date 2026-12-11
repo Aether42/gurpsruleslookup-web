@@ -194,7 +194,7 @@
       </div>
     </div>
     <div class="pdf-panel" id="pdf-panel" hidden>
-      <p class="pdf-help">Each book shows the PDF it opens. Fix a wrong or missing match by typing or picking a file name. Pages are found by the page names inside the PDF (the ones Acrobat shows); the offset is only used when a PDF has none: PDF page = book page + offset.</p>
+      <p class="pdf-help">Each book shows the PDF it opens. Fix a wrong or missing match by typing or picking a file name, or click Remove so a book opens no PDF at all (Use automatic undoes it). Pages are found by the page names inside the PDF (the ones Acrobat shows); the offset is only used when a PDF has none: PDF page = book page + offset.</p>
       <div class="pdf-tools">
         <input type="search" id="pdf-filter" placeholder="Filter books…" aria-label="Filter books">
         <label><input type="checkbox" id="pdf-only-missing"> Only books with no PDF</label>
@@ -583,12 +583,20 @@
       if (top) put(top.b, top.s, f.path);
     }
     PDF.auto = Object.fromEntries(Object.entries(best).map(([b, v]) => [b, v.path]));
+    // A one-file Basic Set (like Basic Set Revised) covers every B page, so an old Campaigns volume is ignored.
+    if (PDF.auto.Basic && !isCharactersVolume(PDF.auto.Basic)) delete PDF.auto[CAMPAIGNS];
   }
+  const isCharactersVolume = (path) => /characters/i.test(String(path).split('/').pop());
   function chosenPath(book) { const a = PDF.settings.assign; return book in a ? a[book] : (PDF.auto[book] || ''); }
   function fileFor(book) { const p = chosenPath(book); return p && PDF.files.get(p) || null; }
   const offsetFor = (book) => Number(PDF.settings.offsets[book] ?? KNOWN_OFFSETS[book] ?? 0) || 0;
   function pdfFor(r) {
-    if (r.Book === 'Basic' && pageNum(r.Page) >= 337 && fileFor(CAMPAIGNS)) return { book: CAMPAIGNS, f: fileFor(CAMPAIGNS), shift: 336 };
+    // The Campaigns volume is only used when Basic itself is the Characters volume of the two-file set.
+    const basic = fileFor('Basic');
+    if (r.Book === 'Basic' && pageNum(r.Page) >= 337 && (!basic || isCharactersVolume(basic.path))) {
+      const c = fileFor(CAMPAIGNS);
+      return c ? { book: CAMPAIGNS, f: c, shift: 336 } : null; // the Characters volume stops at page 336
+    }
     const f = fileFor(r.Book); return f ? { book: r.Book, f, shift: 0 } : null;
   }
 
@@ -714,11 +722,14 @@
       const note = el('span', { class: 'pdf-note' });
       const paint = () => {
         const p = chosenPath(b), ok = p && PDF.files.has(p);
-        note.textContent = b in PDF.settings.assign ? (p ? (ok ? 'Chosen by you' : 'Not in this folder') : 'Set to none') : (ok ? 'Found automatically' : '');
+        note.textContent = b in PDF.settings.assign ? (p ? (ok ? 'Chosen by you' : 'Not in this folder') : 'Removed: no PDF opens for this book') : (ok ? 'Found automatically' : '');
         note.className = 'pdf-note' + (p && !ok ? ' warn' : '');
         reset.hidden = !(b in PDF.settings.assign);
+        remove.hidden = !p;
       };
-      const reset = el('button', { type: 'button', class: 'linkbtn', text: 'Use automatic', onclick: () => { delete PDF.settings.assign[b]; saveSettings(); input.value = chosenPath(b); paint(); refreshPdfUI(); render(); } });
+      const remove = el('button', { type: 'button', class: 'linkbtn', text: 'Remove', 'aria-label': `Remove the PDF for ${b}`, title: 'Stop using this PDF for this book',
+        onclick: () => { PDF.settings.assign[b] = ''; saveSettings(); input.value = ''; paint(); refreshPdfUI(); render(); reset.focus(); } });
+      const reset = el('button', { type: 'button', class: 'linkbtn', text: 'Use automatic', 'aria-label': `Go back to the automatic match for ${b}`, onclick: () => { delete PDF.settings.assign[b]; saveSettings(); input.value = chosenPath(b); paint(); refreshPdfUI(); render(); } });
       input.addEventListener('change', () => {
         const v = input.value.trim();
         if (v && !PDF.files.has(v)) { note.textContent = 'No PDF with that name in this folder'; note.className = 'pdf-note warn'; return; }
@@ -732,7 +743,7 @@
       });
       paint();
       const label = b === CAMPAIGNS ? 'Basic, Campaigns volume (pages 337+, only if your Basic Set is two files)' : b;
-      rows.push(el('tr', {}, [el('th', { scope: 'row', text: label }), el('td', {}, el('div', { class: 'pdf-pick' }, [input, note, reset])), el('td', { class: 'pg' }, off)]));
+      rows.push(el('tr', {}, [el('th', { scope: 'row', text: label }), el('td', {}, el('div', { class: 'pdf-pick' }, [input, note, remove, reset])), el('td', { class: 'pg' }, off)]));
     }
     $('pdf-rows').replaceChildren(...rows);
     if (!rows.length) $('pdf-rows').append(el('tr', {}, el('td', { colspan: '3', text: 'No books match.' })));
