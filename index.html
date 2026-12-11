@@ -375,7 +375,7 @@
     <div class="pdf-bar">
       <div>
         <h2 id="pdf-h">Open results in your own PDFs</h2>
-        <p id="pdf-status" aria-live="polite">Click a result to open its book in Warehouse 23. Connect your PDF folder to open your own copies at the right page. Your PDFs stay on your device.</p>
+        <p id="pdf-status" aria-live="polite">Click a result to open its book in Warehouse 23. Connect your PDF folder to open your own PDFs at the right page. Your PDFs stay on your device.</p>
       </div>
       <div class="pdf-actions">
         <button type="button" class="btn primary" id="pdf-connect">Connect my PDF folder</button>
@@ -1469,7 +1469,7 @@
       setStatus('Your browser needs your OK to read your PDF folder again this visit. One click and you are set.');
     } else {
       btn.textContent = 'Connect my PDF folder'; btn.classList.add('primary');
-      setStatus('Click a result to open its book in Warehouse 23. Connect your PDF folder to open your own copies at the right page. Your PDFs stay on your device.');
+      setStatus('Click a result to open its book in Warehouse 23. Connect your PDF folder to open your own PDFs at the right page. Your PDFs stay on your device.');
     }
     if (!$('pdf-panel').hidden) buildPanel();
     renderOwned();
