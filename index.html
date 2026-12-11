@@ -194,7 +194,7 @@
       </div>
     </div>
     <div class="pdf-panel" id="pdf-panel" hidden>
-      <p class="pdf-help">Each book shows the PDF it opens. Fix a wrong or missing match by typing or picking a file name, or click Remove so a book opens no PDF at all (Use automatic undoes it). Pages are found by the page names inside the PDF (the ones Acrobat shows); the offset is only used when a PDF has none: PDF page = book page + offset.</p>
+      <p class="pdf-help">Basic Set and Basic Set: Revised can both be connected. Select a filename to fix a match, or use Remove to turn off its link. If there is no matching page label in the PDF, the lookup uses the page offset.</p>
       <div class="pdf-tools">
         <input type="search" id="pdf-filter" placeholder="Filter books…" aria-label="Filter books">
         <label><input type="checkbox" id="pdf-only-missing"> Only books with no PDF</label>
@@ -522,8 +522,15 @@
      like "cover i", "i", "1"). A PDF with no page names uses its offset instead:
      PDF page = book page + offset. */
   const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
-  const KNOWN_OFFSETS = { 'Basic': 10 };        // Basic Set Revised: book page 1 is PDF page 11
-  const CAMPAIGNS = 'Basic (Campaigns volume)'; // only for the older two-file Basic Set
+  const BASIC = 'Basic';
+  const CAMPAIGNS = 'Basic (Campaigns volume)';
+  const REVISED = 'Basic Set: Revised';
+  const BASIC_PDF_LABELS = {
+    [BASIC]: 'Basic Set: Characters (original)',
+    [CAMPAIGNS]: 'Basic Set: Campaigns (original)',
+    [REVISED]: REVISED
+  };
+  const KNOWN_OFFSETS = { [REVISED]: 10 }; // book page 1 is PDF page 11
   const SETTINGS_KEY = 'grl.pdfs.v1', LABELS_KEY = 'grl.pdflabels.v1';
   const canRemember = 'showDirectoryPicker' in window && (() => { try { return window.self === window.top; } catch { return false; } })();
   const PDF = { files: new Map(), dirHandle: null, folder: '', auto: {}, books: [], labels: {}, settings: { assign: {}, offsets: {} } };
@@ -556,6 +563,37 @@
       .replace(/['’]/g, '').replace(/\bv\d+(\.\d+)*\b/g, '').replace(/[^a-z0-9]+/g, ' ');
     return s.split(' ').filter((t) => t && !DROP.has(t)).map((t) => ALIAS[t] || t).join(' ').split(' ').filter(Boolean).join(' ');
   }
+  function basicPdfKey(title) {
+    const name = bnorm(title);
+    if (name !== 'basic' && !/\bbasic (?:set|characters|campaigns|revised)\b/.test(name)) return null;
+    if (/\b(?:third|3rd|3e)\b/.test(name)) return 'Basic Set (Third Edition)';
+    if (/\brevised\b/.test(name)) return REVISED;
+    if (/\bcampaigns\b/.test(name)) return CAMPAIGNS;
+    return BASIC;
+  }
+  const filename = (path) => path.split('/').pop();
+  function matchesBasicPdf(book, path) {
+    if (!Object.hasOwn(BASIC_PDF_LABELS, book)) return true;
+    const key = basicPdfKey(filename(path));
+    return !key || key === book;
+  }
+  function upgradePdfSettings(settings) {
+    const assign = { ...settings.assign }, offsets = { ...settings.offsets };
+    if (settings.version !== 2 && typeof assign[BASIC] === 'string') {
+      const path = assign[BASIC];
+      if (!path) {
+        assign[REVISED] ??= '';
+      } else if (basicPdfKey(filename(path)) === REVISED) {
+        assign[REVISED] ??= path;
+        delete assign[BASIC];
+        if (BASIC in offsets) {
+          offsets[REVISED] ??= offsets[BASIC];
+          delete offsets[BASIC];
+        }
+      }
+    }
+    return { version: 2, assign, offsets };
+  }
   const numsOf = (s) => new Set(s.match(/\b\d+\b/g) || []);
   function autoMatch() {
     const nb = PDF.books.map((b) => { const n = bnorm(b); return { b, n, t: n.split(' '), nums: numsOf(n) }; });
@@ -564,9 +602,10 @@
     for (const f of PDF.files.values()) {
       const fn = bnorm(f.name), ft = fn.split(' '), fset = new Set(ft);
       const full = new Set(bnorm(f.path.replace(/\//g, ' ')).split(' ')), fnums = numsOf(fn);
-      if (fset.has('basic')) { // the Basic Set is one book, "Basic", in the database
-        if (fset.has('campaigns')) { put(CAMPAIGNS, 70, f.path); continue; }
-        if (fset.has('revised') || fset.has('characters') || fset.has('set') || fn === 'basic') { put('Basic', fset.has('revised') ? 95 : 70, f.path); continue; }
+      const basicKey = basicPdfKey(f.name);
+      if (basicKey) {
+        if (PDF.books.includes(basicKey)) put(basicKey, 100, f.path);
+        continue;
       }
       let top = null;
       for (const { b, n, t, nums } of nb) {
@@ -583,21 +622,24 @@
       if (top) put(top.b, top.s, f.path);
     }
     PDF.auto = Object.fromEntries(Object.entries(best).map(([b, v]) => [b, v.path]));
-    // A one-file Basic Set (like Basic Set Revised) covers every B page, so an old Campaigns volume is ignored.
-    if (PDF.auto.Basic && !isCharactersVolume(PDF.auto.Basic)) delete PDF.auto[CAMPAIGNS];
   }
-  const isCharactersVolume = (path) => /characters/i.test(String(path).split('/').pop());
   function chosenPath(book) { const a = PDF.settings.assign; return book in a ? a[book] : (PDF.auto[book] || ''); }
-  function fileFor(book) { const p = chosenPath(book); return p && PDF.files.get(p) || null; }
+  function fileFor(book) {
+    const path = chosenPath(book);
+    return path && matchesBasicPdf(book, path) ? PDF.files.get(path) ?? null : null;
+  }
   const offsetFor = (book) => Number(PDF.settings.offsets[book] ?? KNOWN_OFFSETS[book] ?? 0) || 0;
-  function pdfFor(r) {
-    // The Campaigns volume is only used when Basic itself is the Characters volume of the two-file set.
-    const basic = fileFor('Basic');
-    if (r.Book === 'Basic' && pageNum(r.Page) >= 337 && (!basic || isCharactersVolume(basic.path))) {
-      const c = fileFor(CAMPAIGNS);
-      return c ? { book: CAMPAIGNS, f: c, shift: 336 } : null; // the Characters volume stops at page 336
-    }
-    const f = fileFor(r.Book); return f ? { book: r.Book, f, shift: 0 } : null;
+  function pdfTarget(book) {
+    const f = fileFor(book);
+    return f ? { book, f, shift: book === CAMPAIGNS ? 336 : 0 } : null;
+  }
+  function pdfTargets(r) {
+    const sharedBasicRef = bnorm(r.Book) === 'basic';
+    const key = basicPdfKey(r.Book) ?? r.Book;
+    if (key !== BASIC) return [pdfTarget(key)].filter(Boolean);
+    const original = pdfTarget(pageNum(r.Page) >= 337 ? CAMPAIGNS : BASIC);
+    // The current index uses "Basic" for B references shared by both Fourth Edition releases.
+    return (sharedBasicRef ? [original, pdfTarget(REVISED)] : [original]).filter(Boolean);
   }
 
   /* --- reading the folder --- */
@@ -648,8 +690,7 @@
     PDF.labels[key] = labels; keep(LABELS_KEY, PDF.labels);
     return labels;
   }
-  async function openRef(r, win) {
-    const hit = pdfFor(r); if (!hit) throw new Error(`No PDF is chosen for ${r.Book}.`);
+  async function openRef(r, hit, win) {
     const file = await hit.f.get();
     const want = String(r.Page).trim().toLowerCase();
     let pageIndex = null, how = 'offset';
@@ -667,17 +708,22 @@
   function refCell(r) {
     const td = el('td', { class: 'ref' });
     if (!r.Link) return td;
-    if (!pdfFor(r)) { td.textContent = r.Link; return td; }
-    td.append(el('button', {
-      type: 'button', class: 'reflink', text: r.Link, title: `Open ${r.Book}, page ${r.Page}`, 'aria-label': `${r.Link}: open ${r.Book} at page ${r.Page}`,
-      onclick: () => {
-        const win = window.open('', '_blank'); // opened now, while the click still counts, so pop-up blockers allow it
-        if (!win) { notify('Your browser blocked the new tab, so the PDF could not open. Allow pop-ups for this site (look for a blocked pop-up icon in the address bar), then click the Ref again.'); return; }
-        try { win.document.title = `${r.Book}, page ${r.Page}`; win.document.body.style.cssText = 'font:16px system-ui,sans-serif;background:#0A1730;color:#fff;padding:40px'; win.document.body.textContent = `Opening ${r.Book} at page ${r.Page}…`; } catch {}
-        notify(`Opening ${r.Book} at page ${r.Page} in a new tab…`, 3000);
-        openRef(r, win).catch((e) => { try { win.close(); } catch {} notify(`Could not open the PDF: ${e.message}`); });
-      }
-    }));
+    const targets = pdfTargets(r);
+    if (!targets.length) { td.textContent = r.Link; return td; }
+    for (const hit of targets) {
+      const label = BASIC_PDF_LABELS[hit.book] ?? r.Book;
+      const text = bnorm(r.Book) === 'basic' ? `${r.Link} · ${hit.book === REVISED ? 'Revised' : 'Original'}` : r.Link;
+      td.append(el('div', {}, el('button', {
+        type: 'button', class: 'reflink', text, title: `Open ${label}, page ${r.Page}`, 'aria-label': `${r.Link}: open ${label} at page ${r.Page}`,
+        onclick: () => {
+          const win = window.open('', '_blank'); // Open during the click so pop-up blockers allow it.
+          if (!win) { notify('Your browser blocked the new tab, so the PDF could not open. Allow pop-ups for this site (look for a blocked pop-up icon in the address bar), then click the Ref again.'); return; }
+          try { win.document.title = `${label}, page ${r.Page}`; win.document.body.style.cssText = 'font:16px system-ui,sans-serif;background:#0A1730;color:#fff;padding:40px'; win.document.body.textContent = `Opening ${label} at page ${r.Page}…`; } catch {}
+          notify(`Opening ${label} at page ${r.Page} in a new tab…`, 3000);
+          openRef(r, hit, win).catch((e) => { try { win.close(); } catch {} notify(`Could not open the PDF: ${e.message}`); });
+        }
+      })));
+    }
     return td;
   }
 
@@ -712,17 +758,17 @@
     dl.replaceChildren(...[...PDF.files.keys()].sort().map((p) => el('option', { value: p })));
     const q = $('pdf-filter').value.trim().toLowerCase(), onlyMissing = $('pdf-only-missing').checked;
     const rows = [];
-    const list = PDF.books.includes('Basic') ? [...PDF.books, CAMPAIGNS] : PDF.books;
-    for (const b of list) {
-      if (b === CAMPAIGNS && !fileFor(CAMPAIGNS) && !(CAMPAIGNS in PDF.settings.assign) && !q) continue;
-      if (q && !b.toLowerCase().includes(q)) continue;
-      const f = fileFor(b), manual = b in PDF.settings.assign;
+    for (const b of PDF.books) {
+      const label = BASIC_PDF_LABELS[b] ?? b;
+      if (q && !label.toLowerCase().includes(q)) continue;
+      const f = fileFor(b);
       if (onlyMissing && f) continue;
-      const input = el('input', { type: 'text', list: 'pdf-files', value: chosenPath(b), placeholder: PDF.files.size ? 'No PDF: type or pick a file' : 'Connect your folder first', 'aria-label': `PDF file for ${b}` });
+      const input = el('input', { type: 'text', list: 'pdf-files', value: chosenPath(b), placeholder: PDF.files.size ? 'No PDF: type or pick a file' : 'Connect your folder first', 'aria-label': `PDF file for ${label}` });
       const note = el('span', { class: 'pdf-note' });
       const paint = () => {
-        const p = chosenPath(b), ok = p && PDF.files.has(p);
-        note.textContent = b in PDF.settings.assign ? (p ? (ok ? 'Chosen by you' : 'Not in this folder') : 'Removed: no PDF opens for this book') : (ok ? 'Found automatically' : '');
+        const p = chosenPath(b), ok = fileFor(b);
+        const issue = PDF.files.has(p) ? 'Filename matches a different edition or volume' : 'Not in this folder';
+        note.textContent = b in PDF.settings.assign ? (p ? (ok ? 'Chosen by you' : issue) : 'Removed: no PDF opens for this book') : (ok ? 'Found automatically' : '');
         note.className = 'pdf-note' + (p && !ok ? ' warn' : '');
         reset.hidden = !(b in PDF.settings.assign);
         remove.hidden = !p;
@@ -733,6 +779,7 @@
       input.addEventListener('change', () => {
         const v = input.value.trim();
         if (v && !PDF.files.has(v)) { note.textContent = 'No PDF with that name in this folder'; note.className = 'pdf-note warn'; return; }
+        if (v && !matchesBasicPdf(b, v)) { note.textContent = 'Filename matches a different edition or volume'; note.className = 'pdf-note warn'; return; }
         PDF.settings.assign[b] = v; saveSettings(); paint(); refreshPdfUI(); render();
       });
       const off = el('input', { type: 'number', step: '1', value: String(offsetFor(b)), 'aria-label': `Page offset for ${b}`, class: 'pdf-off' });
@@ -742,14 +789,13 @@
         saveSettings();
       });
       paint();
-      const label = b === CAMPAIGNS ? 'Basic, Campaigns volume (pages 337+, only if your Basic Set is two files)' : b;
       rows.push(el('tr', {}, [el('th', { scope: 'row', text: label }), el('td', {}, el('div', { class: 'pdf-pick' }, [input, note, remove, reset])), el('td', { class: 'pg' }, off)]));
     }
     $('pdf-rows').replaceChildren(...rows);
     if (!rows.length) $('pdf-rows').append(el('tr', {}, el('td', { colspan: '3', text: 'No books match.' })));
   }
   function exportSettings() {
-    const data = { app: 'GURPS Rules Lookup', kind: 'pdf-settings', version: 1, folder: PDF.folder, assign: PDF.settings.assign, offsets: PDF.settings.offsets };
+    const data = { app: 'GURPS Rules Lookup', kind: 'pdf-settings', folder: PDF.folder, ...PDF.settings };
     const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'gurps-rules-lookup-pdf-settings.json' });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
@@ -758,14 +804,18 @@
       const d = JSON.parse(t);
       if (!d || d.kind !== 'pdf-settings' || typeof d.assign !== 'object' || typeof d.offsets !== 'object') throw new Error('this is not a GURPS Rules Lookup PDF settings file');
       const clean = (o, f) => Object.fromEntries(Object.entries(o).filter(([k, v]) => typeof k === 'string' && f(v)));
-      PDF.settings = { assign: clean(d.assign, (v) => typeof v === 'string'), offsets: clean(d.offsets, (v) => Number.isFinite(Number(v))) };
+      PDF.settings = upgradePdfSettings({ version: d.version, assign: clean(d.assign, (v) => typeof v === 'string'), offsets: clean(d.offsets, (v) => Number.isFinite(Number(v))) });
       saveSettings(); refreshPdfUI(); render();
       notify('Your PDF settings were loaded.', 5000);
     }).catch((e) => notify('Could not load those settings: ' + e.message));
   }
   async function pdfInit(books) {
-    PDF.books = books;
-    PDF.settings = Object.assign({ assign: {}, offsets: {} }, load(SETTINGS_KEY, {}));
+    PDF.books = [...new Set(books.flatMap((book) => {
+      const key = basicPdfKey(book);
+      if (key !== BASIC) return [key ?? book];
+      return bnorm(book) === 'basic' ? [BASIC, CAMPAIGNS, REVISED] : [BASIC, CAMPAIGNS];
+    }))];
+    PDF.settings = upgradePdfSettings(load(SETTINGS_KEY, {}));
     PDF.labels = load(LABELS_KEY, {});
     $('pdf-connect').addEventListener('click', () => (PDF.dirHandle && !PDF.files.size ? reconnect() : connect()));
     $('pdf-dir').addEventListener('change', () => {
