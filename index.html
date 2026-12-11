@@ -124,6 +124,8 @@
   .pdf-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
   .pdf-pick input { flex: 1 1 260px; min-width: 0; height: 36px; padding: 0 10px; font-size: 14px; }
   .pdf-note { font-size: 13px; color: var(--muted); }
+  .pdf-pick .btn.browse { height: 36px; padding: 0 14px; font-size: 14px; flex: none; }
+  .pdf-pick .btn.browse:hover { border-color: var(--gold); }
   .pdf-note.warn { color: #FF9B8A; }
   .pdf-off { width: 80px; height: 36px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 8px; text-align: right; }
   button.reflink { all: unset; cursor: pointer; }
@@ -198,7 +200,7 @@
       </div>
     </div>
     <div class="pdf-panel" id="pdf-panel" hidden>
-      <p class="pdf-help">Basic Set and Basic Set: Revised can both be connected. Select a filename to fix a match, or use Remove to turn off its link. If there is no matching page label in the PDF, the lookup uses the page offset. An offset you set is always used instead of the page labels.</p>
+      <p class="pdf-help">Basic Set and Basic Set: Revised can both be connected. To fix a match, click Browse… and choose the PDF in your file window (or type its name), or use Remove to turn off its link. If there is no matching page label in the PDF, the lookup uses the page offset. An offset you set is always used instead of the page labels.</p>
       <div class="pdf-tools">
         <input type="search" id="pdf-filter" placeholder="Filter books…" aria-label="Filter books">
         <label><input type="checkbox" id="pdf-only-missing"> Only books with no PDF</label>
@@ -906,7 +908,8 @@
   const KNOWN_OFFSETS = { [REVISED]: 10 }; // book page 1 is PDF page 11
   const SETTINGS_KEY = 'grl.pdfs.v1', LABELS_KEY = 'grl.pdflabels.v1';
   const canRemember = 'showDirectoryPicker' in window && (() => { try { return window.self === window.top; } catch { return false; } })();
-  const PDF = { files: new Map(), dirHandle: null, folder: '', auto: {}, books: [], labels: {}, settings: { assign: {}, offsets: {} } };
+  const PDF = { files: new Map(), dirHandle: null, folder: '', auto: {}, books: [], labels: {}, settings: { assign: {}, offsets: {} }, picked: {} };
+  const PICKED = 'Picked files/'; // single PDFs chosen with Browse that are not inside the connected folder
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch { return d; } };
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('Could not save', k, e); } };
@@ -1039,8 +1042,51 @@
     }
   }
   function useFiles(list, folder) {
-    PDF.files = new Map(list.map((f) => [f.path, f])); PDF.folder = folder;
+    const picked = [...PDF.files.values()].filter((f) => f.path.startsWith(PICKED));
+    PDF.files = new Map([...list, ...picked].map((f) => [f.path, f])); PDF.folder = folder;
     autoMatch(); refreshPdfUI(); render();
+  }
+  // Chrome and Edge can keep a single chosen file between visits; reading it may need the player's OK again.
+  function pickedEntry(path, handle) {
+    return { name: handle.name, path, get: async () => {
+      if ((await handle.queryPermission({ mode: 'read' })) !== 'granted' && (await handle.requestPermission({ mode: 'read' })) !== 'granted') {
+        throw new Error('the browser needs your OK to read this PDF again. Click Reconnect at the top of the PDF box, then try again.');
+      }
+      return handle.getFile();
+    } };
+  }
+  // Browse: choose one book's PDF in the normal Windows (or Mac) file window.
+  async function pickPdf() {
+    if (canRemember && 'showOpenFilePicker' in window) {
+      let h;
+      try {
+        [h] = await window.showOpenFilePicker({ id: 'gurps-pdf-file', startIn: PDF.dirHandle || 'documents', excludeAcceptAllOption: true,
+          types: [{ description: 'PDF files', accept: { 'application/pdf': ['.pdf'] } }] });
+      } catch (e) { if (e.name !== 'AbortError') notify('Could not open that file: ' + e.message); return null; }
+      if (PDF.dirHandle) { // inside the connected folder? then save its place in the folder
+        const rel = await PDF.dirHandle.resolve(h).catch(() => null);
+        const path = rel && PDF.dirHandle.name + '/' + rel.join('/');
+        if (path && PDF.files.has(path)) return path;
+      }
+      const path = PICKED + h.name;
+      PDF.picked[path] = h; PDF.files.set(path, pickedEntry(path, h));
+      await idbSet('pickedFiles', PDF.picked);
+      return path;
+    }
+    return new Promise((res) => { // other browsers: the classic file picker
+      const inp = el('input', { type: 'file', accept: '.pdf,application/pdf' });
+      inp.addEventListener('cancel', () => res(null));
+      inp.addEventListener('change', () => {
+        const f = inp.files[0]; if (!f) return res(null);
+        const same = [...PDF.files.values()].find((x) => x.name === f.name && x.size === f.size && !x.path.startsWith(PICKED));
+        if (same) return res(same.path);
+        const path = PICKED + f.name;
+        PDF.files.set(path, { name: f.name, path, size: f.size, get: async () => f });
+        notify('Chosen. This browser forgets a single chosen file when you leave the page; picking it from inside your connected folder avoids that.', 8000);
+        res(path);
+      });
+      inp.click();
+    });
   }
   async function scanHandle(h) {
     setStatus(`Reading “${h.name}”…`);
@@ -1055,6 +1101,8 @@
   }
   async function reconnect() {
     try {
+      for (const h of Object.values(PDF.picked)) await h.requestPermission({ mode: 'read' }).catch(() => {});
+      if (!PDF.dirHandle) { refreshPdfUI(); render(); return; }
       if ((await PDF.dirHandle.requestPermission({ mode: 'read' })) === 'granted') await scanHandle(PDF.dirHandle);
     } catch (e) { setStatus('Could not open that folder: ' + e.message); }
   }
@@ -1134,8 +1182,9 @@
     const t = $('toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   }
+  const folderConnected = () => [...PDF.files.keys()].some((p) => !p.startsWith(PICKED));
   function refreshPdfUI() {
-    const connected = PDF.files.size > 0;
+    const connected = folderConnected();
     const matched = PDF.books.filter((b) => fileFor(b)).length;
     $('pdf-manage').hidden = !connected && !Object.keys(PDF.settings.assign).length && !Object.keys(PDF.settings.offsets).length;
     $('pdf-forget').hidden = !connected && !PDF.dirHandle;
@@ -1175,6 +1224,8 @@
       };
       const remove = el('button', { type: 'button', class: 'linkbtn', text: 'Remove', 'aria-label': `Remove the PDF for ${b}`, title: 'Stop using this PDF for this book',
         onclick: () => { PDF.settings.assign[b] = ''; saveSettings(); input.value = ''; paint(); refreshPdfUI(); render(); reset.focus(); } });
+      const browse = el('button', { type: 'button', class: 'btn browse', text: 'Browse…', 'aria-label': `Browse for the PDF for ${label}`, title: 'Choose this book\'s PDF in your file window',
+        onclick: async () => { const path = await pickPdf(); if (path) { input.value = path; input.dispatchEvent(new Event('change')); } } });
       const reset = el('button', { type: 'button', class: 'linkbtn', text: 'Use automatic', 'aria-label': `Go back to the automatic match for ${b}`, onclick: () => { delete PDF.settings.assign[b]; saveSettings(); input.value = chosenPath(b); paint(); refreshPdfUI(); render(); } });
       input.addEventListener('change', () => {
         const v = input.value.trim();
@@ -1189,7 +1240,7 @@
         saveSettings();
       });
       paint();
-      rows.push(el('tr', {}, [el('th', { scope: 'row', text: label }), el('td', {}, el('div', { class: 'pdf-pick' }, [input, note, remove, reset])), el('td', { class: 'pg' }, off)]));
+      rows.push(el('tr', {}, [el('th', { scope: 'row', text: label }), el('td', {}, el('div', { class: 'pdf-pick' }, [input, browse, note, remove, reset])), el('td', { class: 'pg' }, off)]));
     }
     $('pdf-rows').replaceChildren(...rows);
     if (!rows.length) $('pdf-rows').append(el('tr', {}, el('td', { colspan: '3', text: 'No books match.' })));
@@ -1217,11 +1268,11 @@
     }))];
     PDF.settings = upgradePdfSettings(load(SETTINGS_KEY, {}));
     PDF.labels = load(LABELS_KEY, {});
-    $('pdf-connect').addEventListener('click', () => (PDF.dirHandle && !PDF.files.size ? reconnect() : connect()));
+    $('pdf-connect').addEventListener('click', () => (PDF.dirHandle && !folderConnected() ? reconnect() : connect()));
     $('pdf-dir').addEventListener('change', () => {
       const fs = [...$('pdf-dir').files].filter((f) => /\.pdf$/i.test(f.name));
       const folder = (fs[0]?.webkitRelativePath || '').split('/')[0] || 'your folder';
-      useFiles(fs.map((f) => ({ name: f.name, path: f.webkitRelativePath || f.name, get: async () => f })), folder);
+      useFiles(fs.map((f) => ({ name: f.name, path: f.webkitRelativePath || f.name, size: f.size, get: async () => f })), folder);
     });
     $('pdf-manage').addEventListener('click', () => {
       const open = $('pdf-panel').hidden; $('pdf-panel').hidden = !open; $('pdf-manage').setAttribute('aria-expanded', String(open));
@@ -1234,6 +1285,8 @@
     $('pdf-load').addEventListener('change', () => { const f = $('pdf-load').files[0]; if (f) importSettings(f); });
     $('pdf-forget').addEventListener('click', disconnect);
     if (canRemember) {
+      PDF.picked = (await idbGet('pickedFiles')) || {};
+      for (const [path, ph] of Object.entries(PDF.picked)) PDF.files.set(path, pickedEntry(path, ph));
       const h = await idbGet('pdfFolder');
       if (h) {
         PDF.dirHandle = h;
