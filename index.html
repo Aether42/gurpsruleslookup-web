@@ -525,11 +525,14 @@
   const BASIC = 'Basic';
   const CAMPAIGNS = 'Basic (Campaigns volume)';
   const REVISED = 'Basic Set: Revised';
+  const CHARACTERS_LAST_PAGE = 336;
+  const ORIGINAL_LAST_PAGE = 576;
   const BASIC_PDF_LABELS = {
     [BASIC]: 'Basic Set: Characters (original)',
     [CAMPAIGNS]: 'Basic Set: Campaigns (original)',
     [REVISED]: REVISED
   };
+  const BASIC_REF_LABELS = { [BASIC]: 'Characters', [CAMPAIGNS]: 'Campaigns', [REVISED]: 'Revised' };
   const KNOWN_OFFSETS = { [REVISED]: 10 }; // book page 1 is PDF page 11
   const SETTINGS_KEY = 'grl.pdfs.v1', LABELS_KEY = 'grl.pdflabels.v1';
   const canRemember = 'showDirectoryPicker' in window && (() => { try { return window.self === window.top; } catch { return false; } })();
@@ -631,15 +634,19 @@
   const offsetFor = (book) => Number(PDF.settings.offsets[book] ?? KNOWN_OFFSETS[book] ?? 0) || 0;
   function pdfTarget(book) {
     const f = fileFor(book);
-    return f ? { book, f, shift: book === CAMPAIGNS ? 336 : 0 } : null;
+    return f ? { book, f, shift: book === CAMPAIGNS ? CHARACTERS_LAST_PAGE : 0 } : null;
   }
   function pdfTargets(r) {
-    const sharedBasicRef = bnorm(r.Book) === 'basic';
     const key = basicPdfKey(r.Book) ?? r.Book;
-    if (key !== BASIC) return [pdfTarget(key)].filter(Boolean);
-    const original = pdfTarget(pageNum(r.Page) >= 337 ? CAMPAIGNS : BASIC);
-    // The current index uses "Basic" for B references shared by both Fourth Edition releases.
-    return (sharedBasicRef ? [original, pdfTarget(REVISED)] : [original]).filter(Boolean);
+    if (key !== BASIC && key !== CAMPAIGNS) return [pdfTarget(key)].filter(Boolean);
+    const page = pageNum(r.Page);
+    const inCharacters = page >= 1 && page <= CHARACTERS_LAST_PAGE;
+    const inCampaigns = page > CHARACTERS_LAST_PAGE && page <= ORIGINAL_LAST_PAGE;
+    if (key === CAMPAIGNS) return inCampaigns ? [pdfTarget(CAMPAIGNS)].filter(Boolean) : [];
+    const title = bnorm(r.Book);
+    const original = inCharacters ? pdfTarget(BASIC) : inCampaigns && !/\bcharacters\b/.test(title) ? pdfTarget(CAMPAIGNS) : null;
+    // "Basic" covers both releases in the index, including Revised material beyond B576.
+    return (title === 'basic' ? [original, pdfTarget(REVISED)] : [original]).filter(Boolean);
   }
 
   /* --- reading the folder --- */
@@ -710,9 +717,11 @@
     if (!r.Link) return td;
     const targets = pdfTargets(r);
     if (!targets.length) { td.textContent = r.Link; return td; }
+    const sharedBasicRef = bnorm(r.Book) === 'basic';
     for (const hit of targets) {
       const label = BASIC_PDF_LABELS[hit.book] ?? r.Book;
-      const text = bnorm(r.Book) === 'basic' ? `${r.Link} · ${hit.book === REVISED ? 'Revised' : 'Original'}` : r.Link;
+      const volume = BASIC_REF_LABELS[hit.book];
+      const text = sharedBasicRef && volume ? `${r.Link} · ${volume}` : r.Link;
       td.append(el('div', {}, el('button', {
         type: 'button', class: 'reflink', text, title: `Open ${label}, page ${r.Page}`, 'aria-label': `${r.Link}: open ${label} at page ${r.Page}`,
         onclick: () => {
