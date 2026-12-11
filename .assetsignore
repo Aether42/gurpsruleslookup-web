@@ -1,8 +1,19 @@
+# Everything in this folder is served as a static file unless it is listed here.
+# Keep this list broad: a new config, notes or secrets file added later must never become public.
 .git
 .github
+.gitignore
 node_modules
-README.md
-wrangler.jsonc
-.assetsignore
 .wrangler
+.assetsignore
+*.md
+wrangler.jsonc
+wrangler.json
+wrangler.toml
 worker.js
+package.json
+package-lock.json
+.dev.vars*
+.env*
+*.log
+*.map
