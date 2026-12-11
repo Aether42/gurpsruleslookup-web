@@ -1,0 +1,8 @@
+// Cloudflare Workers config for the site: serves the static files in this folder.
+// `previews` lets Cloudflare build a preview for each pull request (`wrangler preview`).
+{
+  "name": "gurpsruleslookup",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "previews": {}
+}
