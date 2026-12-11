@@ -1,8 +1,12 @@
-// Cloudflare Workers config for the site: serves the static files in this folder.
+// Cloudflare Workers config for the site.
+// Static files in this folder are served as assets; worker.js only handles /api (the look-up counter).
 // `previews` lets Cloudflare build a preview for each pull request (`wrangler preview`).
 {
   "name": "gurpsruleslookup",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "." },
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Wrangler creates this database on the first deploy (no database_id needed). The tables are made on first use.
+  "d1_databases": [{ "binding": "DB", "database_name": "gurpsruleslookup-counter" }],
   "previews": {}
 }
