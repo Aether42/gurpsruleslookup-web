@@ -184,9 +184,34 @@
     .wrap > .side { grid-column: 3; grid-row: 1 / span 6; align-self: start; position: sticky; top: 24px; margin-top: 56px; width: 100%; max-width: 300px; max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; }
     .wrap > .side.left { grid-column: 1; justify-self: end; }
   }
+  /* Standard screens: left margin + center. The right margin's panels move into the left one (see layoutPanels). */
+  @media (min-width: 1024px) and (max-width: 1559px) {
+    .wrap { max-width: 1480px; display: grid; grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); column-gap: 24px; }
+    .wrap > * { grid-column: 2; }
+    .wrap > .side.left { grid-column: 1; grid-row: 1 / span 6; align-self: start; position: sticky; top: 24px; margin-top: 56px; max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; }
+    .wrap > .side:not(.left) { display: none; }
+  }
+  /* Phones and tablets: center only, with a tab bar for the margin panels. */
+  .tabbar { display: none; }
+  @media (max-width: 1023px) {
+    body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--panel); border-top: 1px solid var(--edge); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 4px; }
+    .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: none; border-radius: 8px; background: none; color: var(--soft); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .tabbar button .ic { font-size: 18px; line-height: 1; }
+    .tabbar button[aria-selected="true"] { color: var(--bg); background: var(--gold); }
+    .tabbar button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+    .side { display: block; margin-top: 24px; }
+    .side .side-box { margin-bottom: 16px; }
+    body:not([data-tab="search"]) .wrap > :not(.side):not(.toast) { display: none; }
+    body:not([data-tab="search"]) .wrap { padding-top: 8px; }
+    body[data-tab="search"] .side { display: none; }
+    body:not([data-tab="search"]) .side-box:not([data-tab-panel~="active"]) { display: none; }
+  }
+  }
 </style>
 </head>
-<body>
+<body data-tab="search">
 <div class="wrap">
   <header>
     <img class="site-logo" src="ac-emblem.png" width="64" height="64" alt="">
@@ -296,7 +321,7 @@
     </div>
   </section>
 
-  <aside class="side left" id="side-left" aria-label="Your rules at hand">
+  <aside class="side left" id="side-left" aria-label="Your rules and the most looked-up">
     <section class="side-box" id="pins">
       <h2 id="pins-h">Pinned rules</h2>
       <p class="side-note" id="pins-note">Click ☆ next to any result to pin it here, like a GM screen. Click a pinned rule to open it.</p>
@@ -308,14 +333,6 @@
       <p class="side-note" id="recent-note">Rules you open show up here so you can jump back to them.</p>
       <ul class="top-list plain" id="recent-list" aria-labelledby="recent-h"></ul>
     </section>
-    <section class="side-box" id="daily">
-      <h2 id="daily-h">Today's picks</h2>
-      <ul class="top-list plain" id="daily-list" aria-labelledby="daily-h"></ul>
-      <button type="button" class="btn small" id="random-rule">🎲 Random rule</button>
-    </section>
-  </aside>
-
-  <aside class="side" id="side" aria-label="Most looked-up rules and your books">
     <section class="side-box" id="top">
       <h2 id="top-h">Most looked-up</h2>
       <div class="mini-seg" role="group" aria-label="Whose look-ups" id="top-scope">
@@ -335,6 +352,14 @@
       <ol class="top-list" id="top-list" aria-labelledby="top-h"></ol>
       <button type="button" class="linkbtn" id="top-mine-clear" hidden>Clear my history</button>
     </section>
+  </aside>
+
+  <aside class="side" id="side" aria-label="Today's picks and your books">
+    <section class="side-box" id="daily">
+      <h2 id="daily-h">Today's picks</h2>
+      <ul class="top-list plain" id="daily-list" aria-labelledby="daily-h"></ul>
+      <button type="button" class="btn small" id="random-rule">🎲 Random rule</button>
+    </section>
     <section class="side-box" id="owned">
       <h2 id="owned-h">Your books</h2>
       <div id="owned-body"></div>
@@ -348,6 +373,13 @@
     <p>GURPS is a trademark of Steve Jackson Games. This site is not affiliated with or endorsed by Steve Jackson Games.</p>
   </footer>
 </div>
+<nav class="tabbar" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" data-tab="search" aria-selected="true"><span class="ic" aria-hidden="true">🔍</span>Search</button>
+  <button type="button" role="tab" data-tab="mine" aria-selected="false"><span class="ic" aria-hidden="true">★</span>My rules</button>
+  <button type="button" role="tab" data-tab="top" aria-selected="false"><span class="ic" aria-hidden="true">🔥</span>Popular</button>
+  <button type="button" role="tab" data-tab="today" aria-selected="false"><span class="ic" aria-hidden="true">🎲</span>Today</button>
+  <button type="button" role="tab" data-tab="books" aria-selected="false"><span class="ic" aria-hidden="true">📚</span>Books</button>
+</nav>
 
 <!-- Product identifiers from the SJ Games Worldbook Index, GCS Page References, the rules index and Warehouse 23.
      Rows contain [title, product handle or SKU, GCS codes, title aliases, publisher IDs]. -->
@@ -1450,6 +1482,7 @@
     renderTop(); renderRecent();
   }
   function lookUp(r) { // show this rule in the results, with every filter cleared
+    setTab('search');
     resetFilters();
     $('rule').value = r.Rule;
     search();
@@ -1576,6 +1609,7 @@
     $('recent-note').hidden = list.length > 0;
   }
   function showBook(name) { // list every rule in one book
+    setTab('search');
     resetFilters(); book.select([name]); search();
     $('count').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1600,6 +1634,7 @@
         class: 't-link', href: warehouseUrl({ Book: b, Link: '', Page: '' }), target: '_blank', rel: 'noopener noreferrer', title: `Find ${b} at Warehouse 23`
       }, [el('span', { class: 't-rule', text: b }), el('span', { class: 't-meta', text: `${n.toLocaleString()} rules · Warehouse 23` })])))) : null,
       missing.length ? el('button', { type: 'button', class: 'linkbtn', text: `See all ${missing.length} missing books`, onclick: () => {
+        setTab('search');
         $('pdf-only-missing').checked = true;
         if ($('pdf-panel').hidden) $('pdf-manage').click(); else buildPanel();
         $('pdf-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1632,6 +1667,28 @@
     $('random-rule').onclick = () => renderDaily(DB[Math.floor(Math.random() * DB.length)]);
     renderPins(); renderRecent(); renderDaily(); renderOwned();
   }
+
+  /* ---------- layouts: wide (both margins), standard (left margin only), mobile (tabs) ---------- */
+  const TAB_PANELS = { mine: ['pins', 'recent'], top: ['top'], today: ['daily'], books: ['owned'] };
+  const standardMq = matchMedia('(min-width: 1024px) and (max-width: 1559px)');
+  const mobileMq = matchMedia('(max-width: 1023px)');
+  function layoutPanels() { // on standard screens the right margin's panels join the left margin
+    const target = standardMq.matches ? $('side-left') : $('side');
+    ['daily', 'owned'].forEach((id) => { if ($(id).parentElement !== target) target.append($(id)); });
+  }
+  function setTab(tab) {
+    document.body.dataset.tab = tab;
+    document.querySelectorAll('.tabbar button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    document.querySelectorAll('.side-box').forEach((box) => box.setAttribute('data-tab-panel', (TAB_PANELS[tab] || []).includes(box.id) ? 'active' : ''));
+    if (mobileMq.matches) window.scrollTo({ top: 0 });
+  }
+  function layoutInit() {
+    document.querySelectorAll('.tabbar button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+    standardMq.addEventListener('change', layoutPanels);
+    mobileMq.addEventListener('change', () => { if (!mobileMq.matches) setTab('search'); });
+    layoutPanels();
+  }
+  layoutInit();
 
   function counts(fn) { const m = new Map(); DB.forEach((r) => [].concat(fn(r)).forEach((v) => m.set(v, (m.get(v) || 0) + 1))); return [...m].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })); }
 
