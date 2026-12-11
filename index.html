@@ -1528,12 +1528,14 @@
       notify('Your PDF settings were loaded.', 5000);
     }).catch((e) => notify('Could not load those settings: ' + e.message));
   }
+  // One entry per PDF a player can own: Basic Set counts as its Characters, Campaigns and Revised PDFs.
+  const pdfBookKeys = (books) => [...new Set(books.flatMap((book) => {
+    const key = basicPdfKey(book);
+    if (key !== BASIC) return [key ?? book];
+    return bnorm(book) === 'basic' ? [BASIC, CAMPAIGNS, REVISED] : [BASIC, CAMPAIGNS];
+  }))];
   async function pdfInit(books) {
-    PDF.books = [...new Set(books.flatMap((book) => {
-      const key = basicPdfKey(book);
-      if (key !== BASIC) return [key ?? book];
-      return bnorm(book) === 'basic' ? [BASIC, CAMPAIGNS, REVISED] : [BASIC, CAMPAIGNS];
-    }))];
+    PDF.books = pdfBookKeys(books);
     PDF.settings = upgradePdfSettings(load(SETTINGS_KEY, {}));
     PDF.labels = load(LABELS_KEY, {});
     $('pdf-connect').addEventListener('click', () => (PDF.dirHandle && !folderConnected() ? reconnect() : connect()));
@@ -1900,7 +1902,7 @@
     });
     VOCAB = [...STEM.keys()];
     const bookList = counts((r) => r.Book);
-    $('tagline').textContent = `Find where any rule lives across ${bookList.length} GURPS 4th Edition books and supplements — ${DB.length.toLocaleString()} entries and growing.`;
+    $('tagline').textContent = `Find where any rule lives across ${pdfBookKeys(bookList.map(([b]) => b)).length} GURPS 4th Edition books and supplements — ${DB.length.toLocaleString()} entries and growing.`;
     cat = MultiSelect($('ms-cat'), 'ms-cat-l', 'categories', counts((r) => r.Category.filter((c) => c !== DF)));
     book = MultiSelect($('ms-book'), 'ms-book-l', 'books', bookList);
     menus.push(cat, book);
