@@ -105,6 +105,29 @@
   tr.divider td { background: var(--table-bg); color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; padding: 10px 18px; }
   tbody tr.divider:hover td { background: var(--table-bg); }
   .empty { padding: 40px 20px; text-align: center; color: var(--soft); border: 1px dashed var(--edge); border-radius: 12px; }
+  .mypdfs { margin-top: 20px; background: var(--panel2); border: 1px solid var(--edge); border-radius: 12px; padding: 18px 24px; }
+  .pdf-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+  .pdf-bar h2 { margin: 0 0 4px; font-size: 17px; }
+  .pdf-bar p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--soft); max-width: 720px; }
+  .pdf-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .pdf-panel { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .pdf-panel[hidden] { display: none; }
+  .pdf-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .pdf-tools input[type=search] { height: 38px; padding: 0 10px; font-size: 14px; min-width: 200px; }
+  .pdf-tools label { font-size: 14px; color: var(--soft); display: flex; gap: 8px; align-items: center; }
+  .pdf-tools .btn { height: 38px; padding: 0 14px; font-size: 14px; }
+  .pdf-help { margin: 0; font-size: 14px; line-height: 1.6; color: var(--soft); }
+  .pdf-tbox table { min-width: 640px; }
+  .pdf-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .pdf-pick input { flex: 1 1 260px; min-width: 0; height: 36px; padding: 0 10px; font-size: 14px; }
+  .pdf-note { font-size: 13px; color: var(--muted); }
+  .pdf-note.warn { color: #FF9B8A; }
+  .pdf-off { width: 80px; height: 36px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 8px; text-align: right; }
+  button.reflink { all: unset; cursor: pointer; color: var(--gold); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+  button.reflink:hover { color: #FFE2A8; text-decoration-style: solid; }
+  button.reflink:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; max-width: min(640px, calc(100vw - 32px)); background: #000; color: var(--text); border: 1px solid var(--gold); border-radius: 10px; padding: 14px 18px; font-size: 15px; line-height: 1.5; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+  .toast[hidden] { display: none; }
   footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; color: #A9BBDD; text-align: center; }
   footer p { margin: 0 0 6px; }
   @media (max-width: 600px) { .panel { padding: 18px; } .notice { padding: 16px; } .bar > div { width: 100%; } .bar .btn { flex: 1; } }
@@ -158,6 +181,38 @@
     </div>
   </form>
 
+  <section class="mypdfs" aria-labelledby="pdf-h">
+    <div class="pdf-bar">
+      <div>
+        <h2 id="pdf-h">Open results in your own PDFs</h2>
+        <p id="pdf-status" aria-live="polite">Connect the folder where you keep your GURPS PDFs, and the Refs in your results will open the book at the right page. Your PDFs stay on your computer: nothing is uploaded.</p>
+      </div>
+      <div class="pdf-actions">
+        <button type="button" class="btn primary" id="pdf-connect">Connect my PDF folder</button>
+        <button type="button" class="btn" id="pdf-manage" aria-expanded="false" aria-controls="pdf-panel" hidden>Manage books</button>
+        <button type="button" class="linkbtn" id="pdf-forget" hidden>Disconnect folder</button>
+      </div>
+    </div>
+    <div class="pdf-panel" id="pdf-panel" hidden>
+      <p class="pdf-help">Each book shows the PDF it opens. Fix a wrong or missing match by typing or picking a file name. Pages are found by the page names inside the PDF (the ones Acrobat shows); the offset is only used when a PDF has none: PDF page = book page + offset.</p>
+      <div class="pdf-tools">
+        <input type="search" id="pdf-filter" placeholder="Filter books…" aria-label="Filter books">
+        <label><input type="checkbox" id="pdf-only-missing"> Only books with no PDF</label>
+        <button type="button" class="btn" id="pdf-save">Save my PDF settings</button>
+        <button type="button" class="btn" id="pdf-load-btn">Load my PDF settings</button>
+        <input type="file" id="pdf-load" accept=".json,application/json" hidden>
+      </div>
+      <div class="tbox pdf-tbox" tabindex="0" role="region" aria-label="Books and their PDFs">
+        <table>
+          <thead><tr><th scope="col" style="width:34%">Book</th><th scope="col" style="width:52%">PDF file</th><th scope="col" style="width:14%;text-align:right">Offset</th></tr></thead>
+          <tbody id="pdf-rows"></tbody>
+        </table>
+      </div>
+      <datalist id="pdf-files"></datalist>
+    </div>
+    <input type="file" id="pdf-dir" webkitdirectory multiple hidden>
+  </section>
+
   <section class="results" aria-labelledby="count">
     <div class="rhead" aria-live="polite" aria-atomic="true"><h2 id="count">Loading the database…</h2><span class="summary" id="summary"></span></div>
     <div class="results-panel">
@@ -187,6 +242,8 @@
       </nav>
     </div>
   </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <footer>
     <p>A community project by Tuvulu, with stefanleng (Foundry VTT module) and richard_wilkes (GCS integration).</p>
@@ -448,7 +505,7 @@
       }
       const name = el('th', { scope: 'row', text: r.Rule });
       if (r._df) name.append(el('span', { class: 'df', text: 'DFRPG' }));
-      const cells = { Rule: name, Category: el('td', { class: 'cat', text: r.Category.join('; ') }), Book: el('td', { text: r.Book }), Page: el('td', { class: 'pg', text: r.Page }), Link: el('td', { class: 'ref', text: r.Link ?? '' }) };
+      const cells = { Rule: name, Category: el('td', { class: 'cat', text: r.Category.join('; ') }), Book: el('td', { text: r.Book }), Page: el('td', { class: 'pg', text: r.Page }), Link: refCell(r) };
       frag.append(el('tr', {}, cols.map(([k]) => cells[k])));
     }
     tbody.append(frag);
@@ -456,6 +513,273 @@
     const box = el('div', { class: 'tbox', tabindex: '0', role: 'region', 'aria-label': 'Scrollable rule search results' }, table);
     out.replaceChildren(box);
     updatePager(start, end);
+  }
+
+  /* ---------- my PDFs: open a book at the right page ----------
+     The player picks the folder that holds their GURPS PDFs. Nothing is uploaded: the site reads the
+     file names in that folder, matches them to books, and opens a PDF on this computer when a Ref is
+     clicked. The page is found by the page names stored inside the PDF (the names Acrobat shows,
+     like "cover i", "i", "1"). A PDF with no page names uses its offset instead:
+     PDF page = book page + offset. */
+  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  const KNOWN_OFFSETS = { 'Basic': 10 };        // Basic Set Revised: book page 1 is PDF page 11
+  const CAMPAIGNS = 'Basic (Campaigns volume)'; // only for the older two-file Basic Set
+  const SETTINGS_KEY = 'grl.pdfs.v1', LABELS_KEY = 'grl.pdflabels.v1';
+  const canRemember = 'showDirectoryPicker' in window && (() => { try { return window.self === window.top; } catch { return false; } })();
+  const PDF = { files: new Map(), dirHandle: null, folder: '', auto: {}, books: [], labels: {}, settings: { assign: {}, offsets: {} } };
+
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch { return d; } };
+  const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('Could not save', k, e); } };
+  const saveSettings = () => keep(SETTINGS_KEY, PDF.settings);
+
+  // The remembered folder (Chrome and Edge) lives in the browser's IndexedDB.
+  function idb() {
+    return new Promise((res, rej) => {
+      const q = indexedDB.open('gurps-rules-lookup', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('kv');
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    });
+  }
+  async function idbDo(mode, fn) {
+    const db = await idb();
+    return new Promise((res, rej) => { const q = fn(db.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  }
+  const idbGet = (k) => idbDo('readonly', (s) => s.get(k)).catch(() => null);
+  const idbSet = (k, v) => idbDo('readwrite', (s) => s.put(v, k)).catch((e) => console.warn(e));
+  const idbDel = (k) => idbDo('readwrite', (s) => s.delete(k)).catch((e) => console.warn(e));
+
+  /* --- matching file names to book names --- */
+  const ALIAS = { dfrpg: 'dungeon fantasy rpg' };
+  const DROP = new Set(['gurps', '4e', 'sjg']);
+  function bnorm(s) {
+    s = String(s).replace(/\.pdf$/i, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+      .replace(/['’]/g, '').replace(/\bv\d+(\.\d+)*\b/g, '').replace(/[^a-z0-9]+/g, ' ');
+    return s.split(' ').filter((t) => t && !DROP.has(t)).map((t) => ALIAS[t] || t).join(' ').split(' ').filter(Boolean).join(' ');
+  }
+  const numsOf = (s) => new Set(s.match(/\b\d+\b/g) || []);
+  function autoMatch() {
+    const nb = PDF.books.map((b) => { const n = bnorm(b); return { b, n, t: n.split(' '), nums: numsOf(n) }; });
+    const best = {};
+    const put = (book, s, path) => { const c = best[book]; if (!c || s > c.s || (s === c.s && path.length < c.path.length)) best[book] = { s, path }; };
+    for (const f of PDF.files.values()) {
+      const fn = bnorm(f.name), ft = fn.split(' '), fset = new Set(ft);
+      const full = new Set(bnorm(f.path.replace(/\//g, ' ')).split(' ')), fnums = numsOf(fn);
+      if (fset.has('basic')) { // the Basic Set is one book, "Basic", in the database
+        if (fset.has('campaigns')) { put(CAMPAIGNS, 70, f.path); continue; }
+        if (fset.has('revised') || fset.has('characters') || fset.has('set') || fn === 'basic') { put('Basic', fset.has('revised') ? 95 : 70, f.path); continue; }
+      }
+      let top = null;
+      for (const { b, n, t, nums } of nb) {
+        if ([...fnums].some((x) => !nums.has(x)) && !fn.startsWith(n + ' ')) continue; // "Dungeon Fantasy 21" is not "Dungeon Fantasy"
+        let s;
+        if (fn === n) s = 100;
+        else if (t.length >= 2 && fn.startsWith(n + ' ')) s = 80 + n.length / 100;          // "Dungeon Fantasy 10 - Taverns"
+        else if (ft.length >= 2 && n.startsWith(fn + ' ')) s = 60 + fn.length / 100;        // file name is the start of the book name
+        else if (t.length >= 2 && t.every((x) => fset.has(x)) && t.length / ft.length >= 0.6) s = 50 + n.length / 100;
+        else if (t.length >= 2 && ft.length <= 2 && t.every((x) => full.has(x)) && t.some((x) => fset.has(x))) s = 40 + n.length / 100; // "DFRPG Core Books/Adventurers"
+        else continue;
+        if (!top || s > top.s) top = { s, b };
+      }
+      if (top) put(top.b, top.s, f.path);
+    }
+    PDF.auto = Object.fromEntries(Object.entries(best).map(([b, v]) => [b, v.path]));
+  }
+  function chosenPath(book) { const a = PDF.settings.assign; return book in a ? a[book] : (PDF.auto[book] || ''); }
+  function fileFor(book) { const p = chosenPath(book); return p && PDF.files.get(p) || null; }
+  const offsetFor = (book) => Number(PDF.settings.offsets[book] ?? KNOWN_OFFSETS[book] ?? 0) || 0;
+  function pdfFor(r) {
+    if (r.Book === 'Basic' && pageNum(r.Page) >= 337 && fileFor(CAMPAIGNS)) return { book: CAMPAIGNS, f: fileFor(CAMPAIGNS), shift: 336 };
+    const f = fileFor(r.Book); return f ? { book: r.Book, f, shift: 0 } : null;
+  }
+
+  /* --- reading the folder --- */
+  async function walk(dir, prefix, out) {
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === 'directory') await walk(h, prefix + name + '/', out);
+      else if (/\.pdf$/i.test(name)) out.push({ name, path: prefix + name, get: () => h.getFile() });
+    }
+  }
+  function useFiles(list, folder) {
+    PDF.files = new Map(list.map((f) => [f.path, f])); PDF.folder = folder;
+    autoMatch(); refreshPdfUI(); render();
+  }
+  async function scanHandle(h) {
+    setStatus(`Reading “${h.name}”…`);
+    const out = []; await walk(h, h.name + '/', out); useFiles(out, h.name);
+  }
+  async function connect() {
+    if (!canRemember) { $('pdf-dir').value = ''; $('pdf-dir').click(); return; }
+    try {
+      const h = await window.showDirectoryPicker({ id: 'gurps-pdfs', mode: 'read' });
+      PDF.dirHandle = h; await idbSet('pdfFolder', h); await scanHandle(h);
+    } catch (e) { if (e.name !== 'AbortError') setStatus('Could not open that folder: ' + e.message); }
+  }
+  async function reconnect() {
+    try {
+      if ((await PDF.dirHandle.requestPermission({ mode: 'read' })) === 'granted') await scanHandle(PDF.dirHandle);
+    } catch (e) { setStatus('Could not open that folder: ' + e.message); }
+  }
+  async function disconnect() {
+    PDF.dirHandle = null; PDF.files = new Map(); PDF.auto = {}; PDF.folder = '';
+    await idbDel('pdfFolder'); refreshPdfUI(); render();
+  }
+
+  /* --- opening a PDF at a page --- */
+  let pdfjsLib = null;
+  async function pdfjs() {
+    if (!pdfjsLib) { pdfjsLib = await import(PDFJS + 'pdf.min.mjs'); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; }
+    return pdfjsLib;
+  }
+  async function pageNamesOf(path, file) {
+    const key = `${path}|${file.size}|${file.lastModified}`;
+    if (key in PDF.labels) return PDF.labels[key];
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    let labels = null;
+    try { labels = await doc.getPageLabels(); } finally { doc.destroy(); }
+    PDF.labels[key] = labels; keep(LABELS_KEY, PDF.labels);
+    return labels;
+  }
+  async function openRef(r, win) {
+    const hit = pdfFor(r); if (!hit) throw new Error(`No PDF is chosen for ${r.Book}.`);
+    const file = await hit.f.get();
+    const want = String(r.Page).trim().toLowerCase();
+    let pageIndex = null, how = 'offset';
+    try {
+      const names = await pageNamesOf(hit.f.path, file);
+      if (names) { const i = names.findIndex((l) => String(l).trim().toLowerCase() === want); if (i >= 0) { pageIndex = i + 1; how = 'page name'; } }
+    } catch (e) { console.warn('Could not read the page names in', hit.f.path, e); }
+    if (pageIndex == null) pageIndex = Math.max(1, pageNum(r.Page) - hit.shift + offsetFor(hit.book));
+    const blob = file.type === 'application/pdf' ? file : new Blob([file], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    win.location.href = `${url}#page=${pageIndex}`;
+    setTimeout(() => URL.revokeObjectURL(url), 30 * 60 * 1000);
+    console.info(`Opened ${hit.f.path} at PDF page ${pageIndex} (found by ${how})`);
+  }
+  function refCell(r) {
+    const td = el('td', { class: 'ref' });
+    if (!r.Link) return td;
+    if (!pdfFor(r)) { td.textContent = r.Link; return td; }
+    td.append(el('button', {
+      type: 'button', class: 'reflink', text: r.Link, title: `Open ${r.Book}, page ${r.Page}`, 'aria-label': `${r.Link}: open ${r.Book} at page ${r.Page}`,
+      onclick: () => {
+        const win = window.open('', '_blank'); // opened now, while the click still counts, so pop-up blockers allow it
+        if (!win) { notify('Your browser blocked the new tab, so the PDF could not open. Allow pop-ups for this site (look for a blocked pop-up icon in the address bar), then click the Ref again.'); return; }
+        try { win.document.title = `${r.Book}, page ${r.Page}`; win.document.body.style.cssText = 'font:16px system-ui,sans-serif;background:#0A1730;color:#fff;padding:40px'; win.document.body.textContent = `Opening ${r.Book} at page ${r.Page}…`; } catch {}
+        notify(`Opening ${r.Book} at page ${r.Page} in a new tab…`, 3000);
+        openRef(r, win).catch((e) => { try { win.close(); } catch {} notify(`Could not open the PDF: ${e.message}`); });
+      }
+    }));
+    return td;
+  }
+
+  /* --- the "My PDFs" panel --- */
+  function setStatus(t) { $('pdf-status').textContent = t; }
+  let toastTimer;
+  function notify(msg, ms = 12000) { // a message at the bottom of the screen (browsers can block alert boxes)
+    const t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  }
+  function refreshPdfUI() {
+    const connected = PDF.files.size > 0;
+    const matched = PDF.books.filter((b) => fileFor(b)).length;
+    $('pdf-manage').hidden = !connected && !Object.keys(PDF.settings.assign).length && !Object.keys(PDF.settings.offsets).length;
+    $('pdf-forget').hidden = !connected && !PDF.dirHandle;
+    const btn = $('pdf-connect');
+    if (connected) {
+      btn.textContent = 'Change folder'; btn.classList.remove('primary');
+      setStatus(`Connected to “${PDF.folder}”: ${PDF.files.size.toLocaleString()} PDFs found, ${matched} of ${PDF.books.length} books matched. Click a gold Ref in the results to open that page.` +
+        (canRemember ? '' : ' This browser forgets the folder when you leave, so connect it again next visit. Your choices below are kept.'));
+    } else if (PDF.dirHandle) {
+      btn.textContent = `Reconnect “${PDF.dirHandle.name}”`; btn.classList.add('primary');
+      setStatus('Your browser needs your OK to read your PDF folder again this visit. One click and you are set.');
+    } else {
+      btn.textContent = 'Connect my PDF folder'; btn.classList.add('primary');
+      setStatus('Connect the folder where you keep your GURPS PDFs, and the Refs in your results will open the book at the right page. Your PDFs stay on your computer: nothing is uploaded.');
+    }
+    if (!$('pdf-panel').hidden) buildPanel();
+  }
+  function buildPanel() {
+    const dl = $('pdf-files');
+    dl.replaceChildren(...[...PDF.files.keys()].sort().map((p) => el('option', { value: p })));
+    const q = $('pdf-filter').value.trim().toLowerCase(), onlyMissing = $('pdf-only-missing').checked;
+    const rows = [];
+    const list = PDF.books.includes('Basic') ? [...PDF.books, CAMPAIGNS] : PDF.books;
+    for (const b of list) {
+      if (b === CAMPAIGNS && !fileFor(CAMPAIGNS) && !(CAMPAIGNS in PDF.settings.assign) && !q) continue;
+      if (q && !b.toLowerCase().includes(q)) continue;
+      const f = fileFor(b), manual = b in PDF.settings.assign;
+      if (onlyMissing && f) continue;
+      const input = el('input', { type: 'text', list: 'pdf-files', value: chosenPath(b), placeholder: PDF.files.size ? 'No PDF: type or pick a file' : 'Connect your folder first', 'aria-label': `PDF file for ${b}` });
+      const note = el('span', { class: 'pdf-note' });
+      const paint = () => {
+        const p = chosenPath(b), ok = p && PDF.files.has(p);
+        note.textContent = b in PDF.settings.assign ? (p ? (ok ? 'Chosen by you' : 'Not in this folder') : 'Set to none') : (ok ? 'Found automatically' : '');
+        note.className = 'pdf-note' + (p && !ok ? ' warn' : '');
+        reset.hidden = !(b in PDF.settings.assign);
+      };
+      const reset = el('button', { type: 'button', class: 'linkbtn', text: 'Use automatic', onclick: () => { delete PDF.settings.assign[b]; saveSettings(); input.value = chosenPath(b); paint(); refreshPdfUI(); render(); } });
+      input.addEventListener('change', () => {
+        const v = input.value.trim();
+        if (v && !PDF.files.has(v)) { note.textContent = 'No PDF with that name in this folder'; note.className = 'pdf-note warn'; return; }
+        PDF.settings.assign[b] = v; saveSettings(); paint(); refreshPdfUI(); render();
+      });
+      const off = el('input', { type: 'number', step: '1', value: String(offsetFor(b)), 'aria-label': `Page offset for ${b}`, class: 'pdf-off' });
+      off.addEventListener('change', () => {
+        const v = Math.trunc(Number(off.value)) || 0; off.value = String(v);
+        if (v === (KNOWN_OFFSETS[b] ?? 0)) delete PDF.settings.offsets[b]; else PDF.settings.offsets[b] = v;
+        saveSettings();
+      });
+      paint();
+      const label = b === CAMPAIGNS ? 'Basic, Campaigns volume (pages 337+, only if your Basic Set is two files)' : b;
+      rows.push(el('tr', {}, [el('th', { scope: 'row', text: label }), el('td', {}, el('div', { class: 'pdf-pick' }, [input, note, reset])), el('td', { class: 'pg' }, off)]));
+    }
+    $('pdf-rows').replaceChildren(...rows);
+    if (!rows.length) $('pdf-rows').append(el('tr', {}, el('td', { colspan: '3', text: 'No books match.' })));
+  }
+  function exportSettings() {
+    const data = { app: 'GURPS Rules Lookup', kind: 'pdf-settings', version: 1, folder: PDF.folder, assign: PDF.settings.assign, offsets: PDF.settings.offsets };
+    const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'gurps-rules-lookup-pdf-settings.json' });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function importSettings(file) {
+    file.text().then((t) => {
+      const d = JSON.parse(t);
+      if (!d || d.kind !== 'pdf-settings' || typeof d.assign !== 'object' || typeof d.offsets !== 'object') throw new Error('this is not a GURPS Rules Lookup PDF settings file');
+      const clean = (o, f) => Object.fromEntries(Object.entries(o).filter(([k, v]) => typeof k === 'string' && f(v)));
+      PDF.settings = { assign: clean(d.assign, (v) => typeof v === 'string'), offsets: clean(d.offsets, (v) => Number.isFinite(Number(v))) };
+      saveSettings(); refreshPdfUI(); render();
+      notify('Your PDF settings were loaded.', 5000);
+    }).catch((e) => notify('Could not load those settings: ' + e.message));
+  }
+  async function pdfInit(books) {
+    PDF.books = books;
+    PDF.settings = Object.assign({ assign: {}, offsets: {} }, load(SETTINGS_KEY, {}));
+    PDF.labels = load(LABELS_KEY, {});
+    $('pdf-connect').addEventListener('click', () => (PDF.dirHandle && !PDF.files.size ? reconnect() : connect()));
+    $('pdf-dir').addEventListener('change', () => {
+      const fs = [...$('pdf-dir').files].filter((f) => /\.pdf$/i.test(f.name));
+      const folder = (fs[0]?.webkitRelativePath || '').split('/')[0] || 'your folder';
+      useFiles(fs.map((f) => ({ name: f.name, path: f.webkitRelativePath || f.name, get: async () => f })), folder);
+    });
+    $('pdf-manage').addEventListener('click', () => {
+      const open = $('pdf-panel').hidden; $('pdf-panel').hidden = !open; $('pdf-manage').setAttribute('aria-expanded', String(open));
+      if (open) buildPanel();
+    });
+    $('pdf-filter').addEventListener('input', buildPanel);
+    $('pdf-only-missing').addEventListener('change', buildPanel);
+    $('pdf-save').addEventListener('click', exportSettings);
+    $('pdf-load-btn').addEventListener('click', () => { $('pdf-load').value = ''; $('pdf-load').click(); });
+    $('pdf-load').addEventListener('change', () => { const f = $('pdf-load').files[0]; if (f) importSettings(f); });
+    $('pdf-forget').addEventListener('click', disconnect);
+    if (canRemember) {
+      const h = await idbGet('pdfFolder');
+      if (h) {
+        PDF.dirHandle = h;
+        try { if ((await h.queryPermission({ mode: 'read' })) === 'granted') { await scanHandle(h); return; } } catch {}
+      }
+    }
+    refreshPdfUI();
   }
 
   /* ---------- wiring ---------- */
@@ -502,6 +826,7 @@
     $('last-page').addEventListener('click', () => goToPage(totalPages()));
     $('page-jump').addEventListener('submit', (e) => { e.preventDefault(); goToPage(Number($('page-number').value)); });
     search();
+    pdfInit(bookList.map(([b]) => b));
   }
   async function loadData() {
     let lastErr;
