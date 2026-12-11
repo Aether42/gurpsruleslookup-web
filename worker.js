@@ -33,7 +33,8 @@ async function hit(request, env, ctx) {
   const rule = clean(body.rule), book = clean(body.book), page = clean(body.page);
   if (!rule || !book) return new Response('Missing rule or book', { status: 400 });
   const now = Date.now(), day = utcDay(now);
-  ctx.waitUntil((async () => {
+  // Write before answering, so a failure shows up as an error (and in the Worker's logs) instead of vanishing.
+  {
     await ensureSchema(env.DB);
     const stmts = [
       env.DB.prepare(`INSERT INTO lookups (rule, book, page, n, last_at) VALUES (?1, ?2, ?3, 1, ?4)
@@ -43,7 +44,10 @@ async function hit(request, env, ctx) {
     ];
     if (Math.random() < 0.01) stmts.push(env.DB.prepare('DELETE FROM daily WHERE day < ?1').bind(utcDay(now - KEEP_DAYS * 864e5)));
     await env.DB.batch(stmts);
-  })());
+  }
+  // Drop the cached top lists so the next page load sees this look-up.
+  const site = new URL(request.url).origin;
+  ctx.waitUntil(Promise.all(Object.keys(PERIOD_DAYS).map((p) => caches.default.delete(new Request(`${site}/api/top?period=${p}&limit=${TOP_MAX}`)))));
   return new Response(null, { status: 204 });
 }
 
@@ -51,7 +55,7 @@ async function top(request, env, ctx) {
   const url = new URL(request.url);
   const period = url.searchParams.get('period') in PERIOD_DAYS ? url.searchParams.get('period') : 'all';
   const limit = Math.min(TOP_MAX, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 10));
-  // Cache each list at the edge for 5 minutes so page views do not hit the database.
+  // Each list is cached at the edge briefly so page views do not all hit the database.
   const key = new Request(`${url.origin}/api/top?period=${period}&limit=${limit}`);
   const cache = caches.default;
   const cached = await cache.match(key);
@@ -62,8 +66,9 @@ async function top(request, env, ctx) {
     ? await env.DB.prepare(`SELECT rule, book, page, SUM(n) AS n FROM daily WHERE day >= ?1
         GROUP BY rule, book, page ORDER BY n DESC LIMIT ?2`).bind(utcDay(Date.now() - (days - 1) * 864e5), limit).all()
     : await env.DB.prepare('SELECT rule, book, page, n FROM lookups ORDER BY n DESC, last_at DESC LIMIT ?1').bind(limit).all();
-  const res = json(results, { 'Cache-Control': 'public, max-age=300' });
-  ctx.waitUntil(cache.put(key, res.clone()));
+  // Cache for a minute, but never cache an empty list, so the first look-ups show up right away.
+  const res = json(results, { 'Cache-Control': results.length ? 'public, max-age=60' : 'no-store' });
+  if (results.length) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
 

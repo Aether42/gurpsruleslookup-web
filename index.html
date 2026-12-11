@@ -1478,6 +1478,12 @@
       const body = JSON.stringify({ rule: r.Rule, book: r.Book, page: r.Page });
       // text/plain keeps this a "simple" request; sendBeacon survives the new tab opening.
       try { navigator.sendBeacon(`${COUNTER_URL}/hit`, new Blob([body], { type: 'text/plain' })); } catch {}
+      // Count this look-up in the lists already loaded, so it shows at once instead of after the next refresh.
+      for (const c of topCache.values()) {
+        const row = c.rows.find((e) => e.rule === r.Rule && e.book === r.Book && String(e.page) === String(r.Page));
+        if (row) row.n++; else c.rows.push({ rule: r.Rule, book: r.Book, page: r.Page, n: 1 });
+        c.rows.sort((a, b) => b.n - a.n);
+      }
     }
     renderTop(); renderRecent();
   }
@@ -1512,7 +1518,7 @@
     if (scope === 'me') rows = mineFor(period);
     else {
       const c = topCache.get(period);
-      if (!c || Date.now() - c.at > 5 * 60e3) { loading = !c; fetchTop(period); }
+      if (!c || Date.now() - c.at > 60e3) { loading = !c; fetchTop(period); }
       // Only list rules that are still in the database, so renamed or removed records (or junk) never show.
       rows = (c?.rows || []).map((e) => [byKey.get(lookupKey({ Rule: e.rule, Book: e.book, Page: e.page })), e.n]).filter(([r]) => r);
     }
@@ -1613,33 +1619,50 @@
     resetFilters(); book.select([name]); search();
     $('count').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  let ownedView = 'have';
+  function manageBooks(filter, onlyMissing) { // open "Manage books" in the PDF panel, filtered
+    setTab('search');
+    $('pdf-filter').value = filter || '';
+    $('pdf-only-missing').checked = !!onlyMissing;
+    if ($('pdf-panel').hidden) $('pdf-manage').click(); else buildPanel();
+    $('pdf-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   function renderOwned() {
     const body = $('owned-body');
     if (!body || !PDF.books.length) return;
     if (!folderConnected()) {
       body.replaceChildren(
-        el('p', { class: 'side-note', text: 'Connect your PDF folder to see which books you have and which ones you are missing.' }),
+        el('p', { class: 'side-note', text: 'Connect your PDF folder to see which books you have here.' }),
         el('button', { type: 'button', class: 'btn small', text: PDF.dirHandle ? 'Reconnect my PDF folder' : 'Connect my PDF folder', onclick: () => $('pdf-connect').click() }));
       return;
     }
-    const owned = PDF.books.filter((b) => fileFor(b)), missing = PDF.books.filter((b) => !fileFor(b));
+    const byRules = (list) => list.map((b) => [b, bookCounts.get(b) || 0]).sort((x, y) => y[1] - x[1]);
+    const owned = byRules(PDF.books.filter((b) => fileFor(b))), unmatched = byRules(PDF.books.filter((b) => !fileFor(b)));
     const pct = Math.round(owned.length / PDF.books.length * 100);
-    const top = missing.map((b) => [b, bookCounts.get(b) || 0]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    body.replaceChildren(
-      el('div', { class: 'own-count', text: `${owned.length} of ${PDF.books.length} books` }),
-      el('div', { class: 'own-bar', role: 'img', 'aria-label': `${pct}% of indexed books matched to a PDF` }, el('span', { style: `width:${pct}%` })),
-      el('p', { class: 'side-note', text: `${pct}% of the indexed books are matched to a PDF.` }),
-      top.length ? el('p', { class: 'side-sub', text: 'Missing books with the most rules' }) : null,
-      top.length ? el('ul', { class: 'top-list plain' }, top.map(([b, n]) => el('li', {}, el('a', {
+    const view = ownedView === 'missing' && unmatched.length ? 'missing' : 'have';
+    const seg = el('div', { class: 'mini-seg', role: 'group', 'aria-label': 'Which books' }, [
+      el('button', { type: 'button', 'aria-pressed': String(view === 'have'), text: `Have (${owned.length})`, onclick: () => { ownedView = 'have'; renderOwned(); } }),
+      el('button', { type: 'button', 'aria-pressed': String(view === 'missing'), text: `Not found (${unmatched.length})`, onclick: () => { ownedView = 'missing'; renderOwned(); } })]);
+    let list, note, more;
+    if (view === 'have') {
+      note = owned.length ? 'Click a book to list its rules.' : 'None of your PDFs matched a book yet. Open Manage books to pick them.';
+      list = owned.slice(0, 8).map(([b, n]) => el('li', {}, el('button', { type: 'button', title: `Show every rule in ${b}`, onclick: () => showBook(b) },
+        [el('span', { class: 't-rule', text: b }), el('span', { class: 't-meta', text: `${n.toLocaleString()} rules` })])));
+      more = el('button', { type: 'button', class: 'linkbtn', text: owned.length > 8 ? `See all ${owned.length} in Manage books` : 'Manage books', onclick: () => manageBooks('', false) });
+    } else {
+      note = 'No PDF in your folder matched these books.';
+      list = unmatched.slice(0, 8).map(([b, n]) => el('li', {}, el('a', {
         class: 't-link', href: warehouseUrl({ Book: b, Link: '', Page: '' }), target: '_blank', rel: 'noopener noreferrer', title: `Find ${b} at Warehouse 23`
-      }, [el('span', { class: 't-rule', text: b }), el('span', { class: 't-meta', text: `${n.toLocaleString()} rules · Warehouse 23` })])))) : null,
-      missing.length ? el('button', { type: 'button', class: 'linkbtn', text: `See all ${missing.length} missing books`, onclick: () => {
-        setTab('search');
-        $('pdf-only-missing').checked = true;
-        if ($('pdf-panel').hidden) $('pdf-manage').click(); else buildPanel();
-        $('pdf-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } }) : null);
+      }, [el('span', { class: 't-rule', text: b }), el('span', { class: 't-meta', text: `${n.toLocaleString()} rules · Warehouse 23` })])));
+      more = el('button', { type: 'button', class: 'linkbtn', text: `See all ${unmatched.length} in Manage books`, onclick: () => manageBooks('', true) });
+    }
+    body.replaceChildren(
+      el('div', { class: 'own-count', text: `${owned.length} of ${PDF.books.length} books found in your folder` }),
+      el('div', { class: 'own-bar', role: 'img', 'aria-label': `${pct}% of indexed books matched to a PDF` }, el('span', { style: `width:${pct}%` })),
+      seg, el('p', { class: 'side-note', text: note }),
+      el('ul', { class: 'top-list plain' }, list), more);
   }
+
   function dayIndex(salt, n) { // the same pick for everyone all day, changing at midnight
     const d = new Date(), s = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}:${salt}`;
     let h = 2166136261;
