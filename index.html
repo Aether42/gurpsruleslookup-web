@@ -129,6 +129,7 @@
   .pdf-note.warn { color: #FF9B8A; }
   .pdf-off { width: 80px; height: 36px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 8px; text-align: right; }
   button.reflink { all: unset; cursor: pointer; }
+  .ref-controls { display: flex; align-items: center; gap: 10px; }
   button.reflink, .ref-local { color: var(--gold); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
   button.reflink:hover { color: #FFE2A8; text-decoration-style: solid; }
   button.reflink:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -764,6 +765,7 @@
     return bits.join(' · ');
   }
   const COLS = [['Rule', 34], ['Category', 20], ['Book', 28], ['Page', 8], ['Link', 10]];
+  const selectedRefs = new WeakMap();
   const totalPages = () => Math.max(1, Math.ceil(results.length / pageSize));
   function goToPage(n) {
     if (!results.length) return;
@@ -813,18 +815,41 @@
         frag.append(el('tr', { class: 'divider' }, el('td', { colspan: String(cols.length), text: 'Close spellings — these may be what you meant' })));
       }
       const targets = pdfTargets(r);
+      const picker = targets.length > 1 ? refPicker(r, targets) : null;
+      const selectedTarget = () => targets[picker?.selectedIndex ?? 0];
       const shop = targets.length ? '' : warehouseUrl(r);
-      const openRow = () => targets.length ? launchPdf(r, targets[0]) : window.open(shop, '_blank', 'noopener,noreferrer');
-      const actionLabel = targets.length ? `Open ${pdfLabel(r, targets[0])}, page ${r.Page}` : 'Find this book at Warehouse 23';
-      const actionProps = { class: 'row-action', text: r.Rule, title: actionLabel, 'aria-label': `${r.Rule}: ${actionLabel} (new tab)` };
+      const openRow = () => targets.length ? launchPdf(r, selectedTarget()) : window.open(shop, '_blank', 'noopener,noreferrer');
+      const labelAction = (control) => {
+        const label = targets.length ? `Open ${pdfLabel(r, selectedTarget())}, page ${r.Page}` : 'Find this book at Warehouse 23';
+        control.title = label;
+        control.setAttribute('aria-label', `${r.Rule}: ${label} (new tab)`);
+      };
+      const actionProps = { class: 'row-action', text: r.Rule };
       const action = shop
         ? el('a', { ...actionProps, href: shop, target: '_blank', rel: 'noopener noreferrer' })
         : el('button', { ...actionProps, type: 'button', onclick: openRow });
+      labelAction(action);
       const name = el('th', { scope: 'row' }, action);
       if (r._df) name.append(el('span', { class: 'df', text: 'DFRPG' }));
-      const cells = { Rule: name, Category: el('td', { class: 'cat', text: r.Category.join('; ') }), Book: el('td', { text: r.Book }), Page: el('td', { class: 'pg', text: r.Page }), Link: refCell(r, targets) };
+      const ref = el('td', { class: 'ref' });
+      if (picker) {
+        const open = el('button', { type: 'button', class: 'reflink', text: 'Open', onclick: openRow });
+        labelAction(open);
+        picker.addEventListener('change', () => {
+          selectedRefs.set(r, picker.value);
+          labelAction(action);
+          labelAction(open);
+        });
+        ref.append(el('div', { class: 'ref-controls' }, [picker, open]));
+      } else if (r.Link && targets.length) {
+        const volume = bnorm(r.Book) === 'basic' && BASIC_REF_LABELS[targets[0].book];
+        ref.append(el('span', { class: 'ref-local', text: volume ? `${r.Link} · ${volume}` : r.Link }));
+      } else if (r.Link) {
+        ref.textContent = r.Link;
+      }
+      const cells = { Rule: name, Category: el('td', { class: 'cat', text: r.Category.join('; ') }), Book: el('td', { text: r.Book }), Page: el('td', { class: 'pg', text: r.Page }), Link: ref };
       frag.append(el('tr', { class: 'result-row', onclick: (e) => {
-        if (!e.target.closest('a, button') && window.getSelection()?.type !== 'Range') openRow();
+        if (!e.target.closest('a, button, select') && window.getSelection()?.type !== 'Range') openRow();
       } }, cols.map(([k]) => cells[k])));
     }
     tbody.append(frag);
@@ -1031,7 +1056,7 @@
     const title = bnorm(r.Book);
     const original = inCharacters ? pdfTarget(BASIC) : inCampaigns && !/\bcharacters\b/.test(title) ? pdfTarget(CAMPAIGNS) : null;
     // "Basic" covers both releases in the index, including Revised material beyond B576.
-    return (title === 'basic' ? [original, pdfTarget(REVISED)] : [original]).filter(Boolean);
+    return (title === 'basic' ? [pdfTarget(REVISED), original] : [original]).filter(Boolean);
   }
 
   /* --- reading the folder --- */
@@ -1157,22 +1182,14 @@
     notify(`Opening ${label} at page ${r.Page} in a new tab…`, 3000);
     openRef(r, hit, win).catch((e) => { try { win.close(); } catch {} notify(`Could not open the PDF: ${e.message}`); });
   }
-  function refCell(r, targets) {
-    const td = el('td', { class: 'ref' });
-    if (!r.Link) return td;
-    if (!targets.length) { td.textContent = r.Link; return td; }
-    const sharedBasicRef = bnorm(r.Book) === 'basic';
-    for (const hit of targets) {
-      const volume = BASIC_REF_LABELS[hit.book];
-      const text = sharedBasicRef && volume ? `${r.Link} · ${volume}` : r.Link;
-      if (targets.length === 1) { td.append(el('span', { class: 'ref-local', text })); break; }
-      const label = pdfLabel(r, hit);
-      td.append(el('div', {}, el('button', {
-        type: 'button', class: 'reflink', text, title: `Open ${label}, page ${r.Page}`, 'aria-label': `${r.Link}: open ${label} at page ${r.Page}`,
-        onclick: () => launchPdf(r, hit)
-      })));
-    }
-    return td;
+  function refPicker(r, targets) {
+    const picker = el('select', { 'aria-label': `Reference for ${r.Rule}, page ${r.Page}` }, targets.map((hit) => {
+      const label = BASIC_REF_LABELS[hit.book] ?? pdfLabel(r, hit);
+      return el('option', { value: hit.book, text: r.Link ? `${r.Link} · ${label}` : label });
+    }));
+    const selected = selectedRefs.get(r);
+    if (targets.some((hit) => hit.book === selected)) picker.value = selected;
+    return picker;
   }
 
   /* --- the "My PDFs" panel --- */
