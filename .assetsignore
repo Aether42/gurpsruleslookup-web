@@ -1,8 +1,8 @@
 .git
 .github
-counter
 node_modules
 README.md
 wrangler.jsonc
 .assetsignore
 .wrangler
+worker.js

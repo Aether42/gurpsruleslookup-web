@@ -154,6 +154,13 @@
   .top-list button:hover .t-rule { color: var(--gold); }
   .top-list .t-meta { font-size: 12px; color: var(--muted); }
   .side-box .linkbtn { margin-top: 8px; font-size: 12px; }
+  .mini-seg { display: flex; background: var(--bg); border: 1px solid var(--field); border-radius: 8px; padding: 3px; gap: 3px; margin: 8px 0; }
+  .mini-seg button { flex: 1; height: 30px; border: none; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; background: transparent; color: var(--text); }
+  .mini-seg button[aria-pressed=true] { background: var(--gold); color: var(--bg); font-weight: 700; }
+  .mini-seg[hidden] { display: none; }
+  .top-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+  .top-filters select { height: 32px; padding: 0 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg); border: 1px solid var(--field); border-radius: 8px; }
+  .top-filters label { font-size: 13px; color: var(--soft); display: flex; gap: 6px; align-items: center; }
   .side-box .btn.small { height: 34px; padding: 0 12px; font-size: 13px; margin-top: 10px; }
   .top-list.plain { counter-reset: none; }
   .top-list.plain li::before { content: none; }
@@ -309,16 +316,24 @@
   </aside>
 
   <aside class="side" id="side" aria-label="Most looked-up rules and your books">
-    <section class="side-box" id="top-all" hidden>
-      <h2 id="top-all-h">Most looked-up</h2>
-      <p class="side-note">Rules opened most often by everyone using this site.</p>
-      <ol class="top-list" id="top-all-list" aria-labelledby="top-all-h"></ol>
-    </section>
-    <section class="side-box" id="top-mine">
-      <h2 id="top-mine-h">Your most looked-up</h2>
-      <p class="side-note" id="top-mine-note">Rules you open show up here. This list stays in your browser.</p>
-      <ol class="top-list" id="top-mine-list" aria-labelledby="top-mine-h"></ol>
-      <button type="button" class="linkbtn" id="top-mine-clear" hidden>Clear my list</button>
+    <section class="side-box" id="top">
+      <h2 id="top-h">Most looked-up</h2>
+      <div class="mini-seg" role="group" aria-label="Whose look-ups" id="top-scope">
+        <button type="button" data-scope="all" aria-pressed="true">Everyone</button>
+        <button type="button" data-scope="me" aria-pressed="false">Just me</button>
+      </div>
+      <div class="top-filters">
+        <select id="top-period" aria-label="Time period">
+          <option value="all" selected>All time</option>
+          <option value="month">Last 30 days</option>
+          <option value="week">Last 7 days</option>
+          <option value="day">Today</option>
+        </select>
+        <label><input type="checkbox" id="top-match"> Match my search filters</label>
+      </div>
+      <p class="side-note" id="top-note" hidden></p>
+      <ol class="top-list" id="top-list" aria-labelledby="top-h"></ol>
+      <button type="button" class="linkbtn" id="top-mine-clear" hidden>Clear my history</button>
     </section>
     <section class="side-box" id="owned">
       <h2 id="owned-h">Your books</h2>
@@ -815,6 +830,7 @@
     }
     closeCount = results.filter((r) => r._close).length;
     sortResults(); page = 1; render();
+    if ($('top-match').checked) renderTop();
   }
   function sortResults() {
     const k = sortKey;
@@ -1401,28 +1417,34 @@
   }
   /* ---------- most looked-up rules (margin) ----------
      Every result someone opens (PDF or store link) counts as one look-up. Each browser keeps its own
-     counts in localStorage. If COUNTER_URL points at the counter service (see counter/README.md),
-     look-ups are also sent there and the site-wide top list is shown too. Only the rule, book and
-     page are sent: nothing about the person. */
-  const COUNTER_URL = ''; // e.g. 'https://grl-counter.example.workers.dev'
+     counts in localStorage ("Just me"). Look-ups are also sent to the site's counter at /api (worker.js,
+     Cloudflare D1) for the "Everyone" list. Only the rule, book and page are sent: nothing about the person.
+     If the counter can't be reached (say, the page is opened from disk), only "Just me" is offered. */
+  const COUNTER_URL = location.protocol.startsWith('http') ? '/api' : '';
   const LOOKUPS_KEY = 'gurps-lookups';
-  const TOP_MINE = 8, TOP_ALL = 10, KEEP_MINE = 300;
+  const TOP_N = 10, KEEP_MINE = 300, KEEP_DAYS = 31;
+  const PERIOD_DAYS = { all: 0, month: 30, week: 7, day: 1 };
   const lookupKey = (r) => `${r.Rule}␟${r.Book}␟${r.Page}`;
   const byKey = new Map();
-  let lookups = {}, topAll = [];
+  const topCache = new Map(); // period -> { at, rows }
+  let lookups = {}, topScope = 'all', counterOk = !!COUNTER_URL;
+  const dayStr = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   function recordLookup(r) {
-    const k = lookupKey(r);
+    const k = lookupKey(r), now = Date.now(), today = dayStr(now);
     const e = lookups[k] || (lookups[k] = { rule: r.Rule, book: r.Book, page: r.Page, n: 0 });
-    e.n++; e.t = Date.now();
+    e.n++; e.t = now;
+    e.d = e.d || {}; e.d[today] = (e.d[today] || 0) + 1;
+    const oldest = dayStr(now - KEEP_DAYS * 864e5);
+    Object.keys(e.d).forEach((d) => { if (d < oldest) delete e.d[d]; });
     const keys = Object.keys(lookups);
     if (keys.length > KEEP_MINE) { // forget the least-used entries
       keys.sort((a, b) => lookups[a].n - lookups[b].n || lookups[a].t - lookups[b].t)
         .slice(0, keys.length - KEEP_MINE).forEach((x) => delete lookups[x]);
     }
     keep(LOOKUPS_KEY, lookups);
-    if (COUNTER_URL) {
+    if (counterOk) {
       const body = JSON.stringify({ rule: r.Rule, book: r.Book, page: r.Page });
-      // text/plain keeps this a "simple" request, so no CORS preflight; sendBeacon survives the new tab opening.
+      // text/plain keeps this a "simple" request; sendBeacon survives the new tab opening.
       try { navigator.sendBeacon(`${COUNTER_URL}/hit`, new Blob([body], { type: 'text/plain' })); } catch {}
     }
     renderTop(); renderRecent();
@@ -1433,39 +1455,71 @@
     search();
     $('count').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  function topList(list, entries, meta) {
-    list.replaceChildren(...entries.map(([r, n]) => el('li', {}, el('button', {
-      type: 'button', title: `Search for ${r.Rule}`, onclick: () => lookUp(r)
-    }, [el('span', { class: 't-rule', text: r.Rule }), el('span', { class: 't-meta', text: `${r.Book}, p. ${r.Page} · ${meta(n)}` })]))));
+  function passesFilters(r) { // the Category, Book and DFRPG choices in the search form (not the rule text)
+    if (mode === 'only' && !r._df) return false;
+    if (mode === 'none' && r._df) return false;
+    if (book?.selected.size && !book.selected.has(r.Book)) return false;
+    if (cat?.selected.size && !r.Category.some((c) => cat.selected.has(c))) return false;
+    return true;
+  }
+  function mineFor(period) {
+    const days = PERIOD_DAYS[period];
+    const since = days ? dayStr(Date.now() - (days - 1) * 864e5) : '';
+    return Object.entries(lookups).map(([k, e]) => {
+      const n = !days ? e.n : Object.entries(e.d || {}).reduce((s, [d, c]) => s + (d >= since ? c : 0), 0);
+      return [byKey.get(k), n, e.t];
+    }).filter(([r, n]) => r && n > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]);
   }
   function renderTop() {
-    // Only list rules that are still in the database, so renamed or removed records (or junk) never show.
-    const mine = Object.entries(lookups).map(([k, e]) => [byKey.get(k), e.n, e.t]).filter(([r]) => r)
-      .sort((a, b) => b[1] - a[1] || b[2] - a[2]).slice(0, TOP_MINE);
-    topList($('top-mine-list'), mine, (n) => `opened ${n}×`);
-    $('top-mine-note').hidden = mine.length > 0;
-    $('top-mine-clear').hidden = !mine.length;
-    const all = topAll.map((e) => [byKey.get(lookupKey({ Rule: e.rule, Book: e.book, Page: e.page })), e.n]).filter(([r]) => r).slice(0, TOP_ALL);
-    topList($('top-all-list'), all, (n) => `${n.toLocaleString()} look-up${n === 1 ? '' : 's'}`);
-    $('top-all').hidden = !all.length;
+    const period = $('top-period').value, match = $('top-match').checked;
+    const scope = counterOk ? topScope : 'me';
+    $('top-scope').hidden = !counterOk;
+    document.querySelectorAll('#top-scope button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scope === scope)));
+    let rows, loading = false;
+    if (scope === 'me') rows = mineFor(period);
+    else {
+      const c = topCache.get(period);
+      if (!c || Date.now() - c.at > 5 * 60e3) { loading = !c; fetchTop(period); }
+      // Only list rules that are still in the database, so renamed or removed records (or junk) never show.
+      rows = (c?.rows || []).map((e) => [byKey.get(lookupKey({ Rule: e.rule, Book: e.book, Page: e.page })), e.n]).filter(([r]) => r);
+    }
+    if (match) rows = rows.filter(([r]) => passesFilters(r));
+    rows = rows.slice(0, TOP_N);
+    const unit = scope === 'me' ? (n) => `opened ${n}×` : (n) => `${n.toLocaleString()} look-up${n === 1 ? '' : 's'}`;
+    $('top-list').replaceChildren(...rows.map(([r, n]) => el('li', {}, el('button', {
+      type: 'button', title: `Search for ${r.Rule}`, onclick: () => lookUp(r)
+    }, [el('span', { class: 't-rule', text: r.Rule }), el('span', { class: 't-meta', text: `${r.Book}, p. ${r.Page} · ${unit(n)}` })]))));
+    const note = $('top-note');
+    note.hidden = rows.length > 0;
+    note.textContent = loading ? 'Loading…'
+      : match ? 'Nothing looked up yet that matches your search filters.'
+      : scope === 'me' ? 'Rules you open show up here. Your own list stays in your browser.'
+      : 'No look-ups in this period yet.';
+    $('top-mine-clear').hidden = scope !== 'me' || !Object.keys(lookups).length;
   }
-  async function fetchTopAll() {
-    if (!COUNTER_URL) return;
+  async function fetchTop(period) {
+    if (!counterOk || fetchTop.busy?.[period]) return;
+    (fetchTop.busy ||= {})[period] = true;
     try {
-      const res = await fetch(`${COUNTER_URL}/top?limit=${TOP_ALL * 3}`);
+      // Ask for more than we show, so "Match my search filters" still has rules to pick from.
+      const res = await fetch(`${COUNTER_URL}/top?period=${period}&limit=200`);
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
-      topAll = Array.isArray(data) ? data.filter((e) => e && typeof e.n === 'number') : [];
-      renderTop();
-    } catch (e) { console.warn('Could not load the most looked-up rules', e); }
+      topCache.set(period, { at: Date.now(), rows: Array.isArray(data) ? data.filter((e) => e && typeof e.n === 'number') : [] });
+    } catch (e) {
+      console.warn('Could not load the most looked-up rules; showing only your own', e);
+      counterOk = false;
+    } finally { fetchTop.busy[period] = false; renderTop(); }
   }
   function topInit() {
     byKey.clear();
     DB.forEach((r) => byKey.set(lookupKey(r), r));
     lookups = load(LOOKUPS_KEY, {});
-    $('top-mine-clear').onclick = () => { lookups = {}; keep(LOOKUPS_KEY, lookups); renderTop(); };
+    $('top-mine-clear').onclick = () => { lookups = {}; keep(LOOKUPS_KEY, lookups); renderTop(); renderRecent(); };
+    document.querySelectorAll('#top-scope button').forEach((b) => (b.onclick = () => { topScope = b.dataset.scope; renderTop(); }));
+    $('top-period').onchange = renderTop;
+    $('top-match').onchange = renderTop;
     renderTop();
-    fetchTopAll();
   }
 
   /* ---------- pinned rules, recently viewed, your books, today's picks (margin) ---------- */
