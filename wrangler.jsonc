@@ -8,5 +8,9 @@
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Wrangler creates this database on the first deploy (no database_id needed). The tables are made on first use.
   "d1_databases": [{ "binding": "DB", "database_name": "gurpsruleslookup-counter" }],
+  // Workers Logs, matching the Observability settings in the Cloudflare dashboard (Production).
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": true, "persist": true }
+  },
   "previews": {}
 }
