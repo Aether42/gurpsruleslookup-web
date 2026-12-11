@@ -8,6 +8,12 @@
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Wrangler creates this database on the first deploy (no database_id needed). The tables are made on first use.
   "d1_databases": [{ "binding": "DB", "database_name": "gurpsruleslookup-counter" }],
+  // Per-visitor limits on POST /api/hit (see worker.js). Limits are per Cloudflare location; period is 10 or 60 seconds.
+  // namespace_id only has to be unique within the Cloudflare account.
+  "ratelimits": [
+    { "name": "HIT_LIMIT", "namespace_id": "4201", "simple": { "limit": 30, "period": 60 } },
+    { "name": "SAME_HIT_LIMIT", "namespace_id": "4202", "simple": { "limit": 2, "period": 60 } }
+  ],
   // Workers Logs, matching the Observability settings in the Cloudflare dashboard (Production).
   "observability": {
     "logs": { "enabled": true, "invocation_logs": true, "persist": true }

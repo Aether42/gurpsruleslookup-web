@@ -1,0 +1,22 @@
+# Security headers for the static pages (Cloudflare reads this file; it is not served).
+# /api answers come from worker.js, which sets its own headers.
+#
+# Content-Security-Policy notes, so later changes don't break the site:
+# - script-src allows inline scripts because index.html keeps its code inline. Pages build every result with
+#   textContent (never innerHTML), so there is no known way to inject a script; the CSP is a second fence.
+# - static.cloudflareinsights.com + cloudflareinsights.com are Cloudflare Web Analytics (beacon script and its reports).
+# - raw.githubusercontent.com serves the rules database; fonts come from Google Fonts.
+# - cdn.jsdelivr.net is NOT allowed: pdf.js is served from vendor/.
+# - object-src keeps blob: so the browser's PDF viewer can show a PDF opened from the player's folder.
+# If you add a new outside script, font or data source, add its host to the matching line below.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com https://cloudflareinsights.com https://static.cloudflareinsights.com; worker-src 'self' blob:; object-src 'self' blob:; frame-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=()
+
+# pdf.js never changes under this versioned folder, so browsers may keep it for a year.
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable

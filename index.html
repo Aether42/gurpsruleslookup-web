@@ -1168,7 +1168,11 @@
      clicked. The page is found by the page names stored inside the PDF (the names Acrobat shows,
      like "cover i", "i", "1"). A PDF with no page names uses its offset instead:
      PDF page = book page + offset. */
-  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  // pdf.js is served from this site (vendor/, copied unchanged from the pdfjs-dist 4.10.38 npm package) rather
+  // than a CDN, so a compromised CDN can never run code here, where it could read the player's PDF folder.
+  // A copy of the page opened straight from disk (file://) cannot import modules, so it still uses the CDN.
+  const PDFJS = location.protocol.startsWith('http') ? new URL('vendor/pdfjs-4.10.38/', location.href).href
+    : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
   const BASIC = 'Basic';
   const CAMPAIGNS = 'Basic (Campaigns volume)';
   const REVISED = 'Basic Set: Revised';
@@ -1674,7 +1678,7 @@
     (fetchTop.busy ||= {})[period] = true;
     try {
       // Ask for more than we show, so "Match my search filters" still has rules to pick from.
-      const res = await fetch(`${COUNTER_URL}/top?period=${period}&limit=200`);
+      const res = await fetch(`${COUNTER_URL}/top?period=${period}&limit=200`, { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
       topCache.set(period, { at: Date.now(), rows: Array.isArray(data) ? data.filter((e) => e && typeof e.n === 'number') : [] });
