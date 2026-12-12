@@ -295,7 +295,8 @@
   #pdf-notice::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px); }
   #pdf-notice h2 { margin: 0 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 20px; }
   #pdf-notice p { margin: 0 0 12px; font-size: 15px; line-height: 1.55; }
-  #pdf-notice .hint { font-size: 13px; color: var(--muted); }
+  #pdf-notice ul { margin: 0 0 16px; padding-left: 22px; font-size: 15px; line-height: 1.55; }
+  #pdf-notice li { margin-bottom: 4px; }
   #pdf-notice .opt { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; font-size: 15px; cursor: pointer; }
   #pdf-notice .opt input { width: 18px; height: 18px; accent-color: var(--gold); flex: none; margin: 0; }
   #pdf-notice .s-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -338,11 +339,14 @@
 </dialog>
 <dialog id="pdf-notice" aria-labelledby="pdf-notice-h" aria-describedby="pdf-notice-body">
   <form method="dialog">
-    <h2 id="pdf-notice-h">Your browser will ask for permission</h2>
+    <h2 id="pdf-notice-h">Your browser will ask to view this folder</h2>
     <div id="pdf-notice-body">
-      <p>Next, your browser may ask whether to let this site view the files in the folder you pick. That message comes from the browser itself, and GURPS Rules Lookup has no control over its wording. Some browsers say &ldquo;copy&rdquo; or &ldquo;upload&rdquo;, but all it is asking for is permission to see the folder&rsquo;s files.</p>
-      <p>GURPS Rules Lookup does not copy your PDFs, and it never sends or stores any PDF on a server. It only reads the folder so it can find your books and ask the browser to open a PDF from your own computer at the right page.</p>
-      <p class="hint">To find your books again next visit, this browser keeps your folder&rsquo;s name and your PDFs&rsquo; file names. Those stay on this device too.</p>
+      <p>That pop-up is your browser&rsquo;s standard wording, not ours. Your PDFs stay on your device:</p>
+      <ul>
+        <li>Nothing is copied or uploaded.</li>
+        <li>No PDFs are stored on any server.</li>
+        <li>We only read the folder to open your books at the right page.</li>
+      </ul>
     </div>
     <label class="opt"><input type="checkbox" id="pdf-notice-skip"> Don&rsquo;t show this again</label>
     <div class="s-foot">
