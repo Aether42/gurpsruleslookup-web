@@ -4,6 +4,7 @@
 .github
 .gitignore
 node_modules
+tests
 .wrangler
 .assetsignore
 *.md

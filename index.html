@@ -408,12 +408,13 @@
       </div>
       <div class="pdf-actions">
         <button type="button" class="btn primary" id="pdf-connect">Connect my PDF folder</button>
-        <button type="button" class="btn" id="pdf-manage" aria-expanded="false" aria-controls="pdf-panel" hidden><span class="manage-label">Manage books</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="btn" id="pdf-manage" aria-expanded="false" aria-controls="pdf-panel"><span class="manage-label">Manage books</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <button type="button" class="linkbtn" id="pdf-forget" hidden>Disconnect folder</button>
       </div>
     </div>
     <div class="pdf-panel" id="pdf-panel" hidden>
       <p class="pdf-help">Basic Set and Basic Set: Revised can both be connected. To fix a match, click Browse… and choose the PDF in your file window (or type its name), or use Remove to turn off its link. If there is no matching page label in the PDF, the lookup uses the page offset. An offset you set is always used instead of the page labels.</p>
+      <p class="pdf-help">Save a settings backup after matching your books. Browser data can be cleared. To restore, load your backup and reconnect the folder. The backup includes filenames, matches and offsets. PDFs and access permissions stay on your device.</p>
       <div class="pdf-tools">
         <input type="search" id="pdf-filter" placeholder="Filter books…" aria-label="Filter books">
         <label><input type="checkbox" id="pdf-only-missing"> Only books with no PDF</label>
@@ -1216,12 +1217,15 @@
   const KNOWN_OFFSETS = { [REVISED]: 10 }; // book page 1 is PDF page 11
   const SETTINGS_KEY = 'grl.pdfs.v1', LABELS_KEY = 'grl.pdflabels.v1';
   const canRemember = 'showDirectoryPicker' in window && (() => { try { return window.self === window.top; } catch { return false; } })();
-  const PDF = { files: new Map(), dirHandle: null, folder: '', auto: {}, books: [], labels: {}, settings: { assign: {}, offsets: {} }, picked: {} };
+  const PDF = { files: new Map(), dirHandle: null, folder: '', auto: {}, books: [], labels: {}, settings: upgradePdfSettings({}), picked: {} };
   const PICKED = 'Picked files/'; // single PDFs chosen with Browse that are not inside the connected folder
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch { return d; } };
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('Could not save', k, e); } };
-  const saveSettings = () => keep(SETTINGS_KEY, PDF.settings);
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(PDF.settings)); return true; }
+    catch { notify('This browser could not save your matches. Use Save my PDF settings before leaving.'); return false; }
+  }
 
   // The remembered folder (Chrome and Edge) lives in the browser's IndexedDB.
   function idb() {
@@ -1233,10 +1237,17 @@
   }
   async function idbDo(mode, fn) {
     const db = await idb();
-    return new Promise((res, rej) => { const q = fn(db.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    try {
+      return await new Promise((res, rej) => {
+        const tx = db.transaction('kv', mode);
+        const q = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => res(q.result);
+        tx.onabort = () => rej(tx.error);
+      });
+    } finally { db.close(); }
   }
   const idbGet = (k) => idbDo('readonly', (s) => s.get(k)).catch(() => null);
-  const idbSet = (k, v) => idbDo('readwrite', (s) => s.put(v, k)).catch((e) => console.warn(e));
+  const idbSet = (k, v) => idbDo('readwrite', (s) => s.put(v, k)).catch(() => notify('This browser could not remember PDF access. Save your settings and reconnect next visit.'));
   const idbDel = (k) => idbDo('readwrite', (s) => s.delete(k)).catch((e) => console.warn(e));
 
   /* --- matching file names to book names --- */
@@ -1276,7 +1287,7 @@
         }
       }
     }
-    return { version: 2, assign, offsets };
+    return { version: 2, assign, offsets, automatic: settings.automatic || {} };
   }
   const numsOf = (s) => new Set(s.match(/\b\d+\b/g) || []);
   function autoMatch() {
@@ -1319,7 +1330,18 @@
     }
     PDF.auto = Object.fromEntries(Object.entries(best).map(([b, v]) => [b, v.path]));
   }
-  function chosenPath(book) { const a = PDF.settings.assign; return book in a ? a[book] : (PDF.auto[book] || ''); }
+  // Resolve moved files without rewriting the original choice or guessing between duplicates.
+  const uniqueNames = new Map();
+  function resolvePath(path) {
+    if (!path || PDF.files.has(path)) return path;
+    return uniqueNames.get(filename(path)) || path;
+  }
+  function chosenPath(book) {
+    const { assign, automatic } = PDF.settings;
+    if (Object.hasOwn(assign, book)) return resolvePath(assign[book]);
+    const restored = resolvePath(automatic[book]);
+    return PDF.files.has(restored) ? restored : (PDF.auto[book] || restored || '');
+  }
   function fileFor(book) {
     const path = chosenPath(book);
     return path && matchesBasicPdf(book, path) ? PDF.files.get(path) ?? null : null;
@@ -1352,6 +1374,8 @@
   function useFiles(list, folder) {
     const picked = [...PDF.files.values()].filter((f) => f.path.startsWith(PICKED));
     PDF.files = new Map([...list, ...picked].map((f) => [f.path, f])); PDF.folder = folder;
+    uniqueNames.clear();
+    for (const { name, path } of list) uniqueNames.set(name, uniqueNames.has(name) ? null : path);
     autoMatch(); refreshPdfUI(); render();
   }
   // Chrome and Edge can keep a single chosen file between visits; reading it may need the player's OK again.
@@ -1428,7 +1452,8 @@
     if (!canRemember) { $('pdf-dir').value = ''; $('pdf-dir').click(); return; }
     try {
       const h = await window.showDirectoryPicker({ id: 'gurps-pdfs', mode: 'read' });
-      PDF.dirHandle = h; await idbSet('pdfFolder', h); await scanHandle(h);
+      await scanHandle(h);
+      PDF.dirHandle = h; await idbSet('pdfFolder', h);
     } catch (e) { if (e.name !== 'AbortError') setStatus('Could not open that folder: ' + e.message); }
   }
   async function reconnect() {
@@ -1436,11 +1461,13 @@
       for (const h of Object.values(PDF.picked)) await h.requestPermission({ mode: 'read' }).catch(() => {});
       if (!PDF.dirHandle) { refreshPdfUI(); render(); return; }
       if ((await PDF.dirHandle.requestPermission({ mode: 'read' })) === 'granted') await scanHandle(PDF.dirHandle);
+      else setStatus('Folder access was denied. Try Reconnect or disconnect and select the folder again. Your saved matches are kept.');
     } catch (e) { setStatus('Could not open that folder: ' + e.message); }
   }
   async function disconnect() {
-    PDF.dirHandle = null; PDF.files = new Map(); PDF.auto = {}; PDF.folder = '';
-    await idbDel('pdfFolder'); refreshPdfUI(); render();
+    PDF.dirHandle = null;
+    useFiles([], '');
+    await idbDel('pdfFolder');
   }
 
   /* --- opening a PDF at a page --- */
@@ -1506,16 +1533,17 @@
     const t = $('toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   }
-  const folderConnected = () => [...PDF.files.keys()].some((p) => !p.startsWith(PICKED));
+  const folderConnected = () => Boolean(PDF.folder);
   function refreshPdfUI() {
     const connected = folderConnected();
     const matched = PDF.books.filter((b) => fileFor(b)).length;
-    $('pdf-manage').hidden = !connected && !Object.keys(PDF.settings.assign).length && !Object.keys(PDF.settings.offsets).length;
+    const missing = PDF.books.filter((b) => chosenPath(b) && !fileFor(b)).length;
     $('pdf-forget').hidden = !connected && !PDF.dirHandle;
     const btn = $('pdf-connect');
     if (connected) {
       btn.textContent = 'Change folder'; btn.classList.remove('primary');
-      setStatus(`Connected to “${PDF.folder}”: ${PDF.files.size.toLocaleString()} PDFs found, ${matched} of ${PDF.books.length} books matched. Click any result to open its PDF or find it at Warehouse 23.` +
+      setStatus(`Connected to “${PDF.folder}”: ${PDF.files.size.toLocaleString()} PDFs found, ${matched} of ${PDF.books.length} books matched.` +
+        (missing ? ` Missing saved links: ${missing}. Open Manage books and select Only books with no PDF to review them.` : '') +
         (canRemember ? '' : ' This browser forgets the folder when you leave, so connect it again next visit. Your choices below are kept.'));
     } else if (PDF.dirHandle) {
       btn.textContent = `Reconnect “${PDF.dirHandle.name}”`; btn.classList.add('primary');
@@ -1541,17 +1569,24 @@
       const note = el('span', { class: 'pdf-note' });
       const paint = () => {
         const p = chosenPath(b), ok = fileFor(b);
-        const issue = PDF.files.has(p) ? 'Filename matches a different edition or volume' : 'Not in this folder';
-        note.textContent = b in PDF.settings.assign ? (p ? (ok ? 'Chosen by you' : issue) : 'Removed: no PDF opens for this book') : (ok ? 'Found automatically' : '');
+        const issue = PDF.files.has(p) ? 'Filename matches a different edition or volume' :
+          uniqueNames.get(filename(p)) === null ? 'Multiple files with this name. Choose one.' :
+          PDF.auto[b] ? 'Saved file missing. Use automatic to select ' + PDF.auto[b] : 'Saved file unavailable. Reconnect or browse.';
+        const chosen = p === PDF.settings.assign[b] ? 'Chosen by you' : 'Reconnected by filename. Check this match.';
+        if (!p) note.textContent = b in PDF.settings.assign ? 'Removed: no PDF opens for this book' : '';
+        else if (!ok) note.textContent = issue;
+        else if (b in PDF.settings.assign) note.textContent = chosen;
+        else if (p === resolvePath(PDF.settings.automatic[b])) note.textContent = 'Restored from backup. Check this match.';
+        else note.textContent = 'Found automatically';
         note.className = 'pdf-note' + (p && !ok ? ' warn' : '');
-        reset.hidden = !(b in PDF.settings.assign);
+        reset.hidden = !(b in PDF.settings.assign || b in PDF.settings.automatic);
         remove.hidden = !p;
       };
       const remove = el('button', { type: 'button', class: 'linkbtn', text: 'Remove', 'aria-label': `Remove the PDF for ${b}`, title: 'Stop using this PDF for this book',
         onclick: () => { PDF.settings.assign[b] = ''; saveSettings(); input.value = ''; paint(); refreshPdfUI(); render(); reset.focus(); } });
       const browse = el('button', { type: 'button', class: 'btn browse', text: 'Browse…', 'aria-label': `Browse for the PDF for ${label}`, title: 'Choose this book\'s PDF in your file window',
         onclick: async () => { const path = await pickPdf(); if (path) { input.value = path; input.dispatchEvent(new Event('change')); } } });
-      const reset = el('button', { type: 'button', class: 'linkbtn', text: 'Use automatic', 'aria-label': `Go back to the automatic match for ${b}`, onclick: () => { delete PDF.settings.assign[b]; saveSettings(); input.value = chosenPath(b); paint(); refreshPdfUI(); render(); } });
+      const reset = el('button', { type: 'button', class: 'linkbtn', text: 'Use automatic', 'aria-label': `Go back to the automatic match for ${b}`, onclick: () => { delete PDF.settings.assign[b]; delete PDF.settings.automatic[b]; saveSettings(); input.value = chosenPath(b); paint(); refreshPdfUI(); render(); } });
       input.addEventListener('change', () => {
         const v = input.value.trim();
         if (v && !PDF.files.has(v)) { note.textContent = 'No PDF with that name in this folder'; note.className = 'pdf-note warn'; return; }
@@ -1570,19 +1605,27 @@
     $('pdf-rows').replaceChildren(...rows);
     if (!rows.length) $('pdf-rows').append(el('tr', {}, el('td', { colspan: '3', text: 'No books match.' })));
   }
+  function settingsBackup() {
+    const automatic = { ...PDF.auto, ...PDF.settings.automatic };
+    for (const book of PDF.books) {
+      if (!Object.hasOwn(PDF.settings.assign, book) && fileFor(book)) automatic[book] = chosenPath(book);
+    }
+    return { app: 'GURPS Rules Lookup', kind: 'pdf-settings', folder: PDF.folder, ...PDF.settings, automatic };
+  }
   function exportSettings() {
-    const data = { app: 'GURPS Rules Lookup', kind: 'pdf-settings', folder: PDF.folder, ...PDF.settings };
+    const data = settingsBackup();
     const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'gurps-rules-lookup-pdf-settings.json' });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   function importSettings(file) {
-    file.text().then((t) => {
+    return file.text().then((t) => {
       const d = JSON.parse(t);
       if (!d || d.kind !== 'pdf-settings' || typeof d.assign !== 'object' || typeof d.offsets !== 'object') throw new Error('this is not a GURPS Rules Lookup PDF settings file');
       const clean = (o, f) => Object.fromEntries(Object.entries(o).filter(([k, v]) => typeof k === 'string' && f(v)));
-      PDF.settings = upgradePdfSettings({ version: d.version, assign: clean(d.assign, (v) => typeof v === 'string'), offsets: clean(d.offsets, (v) => Number.isFinite(Number(v))) });
-      saveSettings(); refreshPdfUI(); render();
-      notify('Your PDF settings were loaded.', 5000);
+      const paths = (obj) => clean(obj, (v) => typeof v === 'string');
+      PDF.settings = upgradePdfSettings({ version: d.version, assign: paths(d.assign), automatic: paths(d.automatic || {}), offsets: clean(d.offsets, (v) => Number.isFinite(Number(v))) });
+      if (saveSettings()) notify('Your PDF settings were loaded.', 5000);
+      refreshPdfUI(); render();
     }).catch((e) => notify('Could not load those settings: ' + e.message));
   }
   // One entry per PDF a player can own: Basic Set counts as its Characters, Campaigns and Revised PDFs.
@@ -1627,10 +1670,15 @@
       const h = await idbGet('pdfFolder');
       if (h) {
         PDF.dirHandle = h;
-        try { if ((await h.queryPermission({ mode: 'read' })) === 'granted') { await scanHandle(h); return; } } catch {}
+        try { if ((await h.queryPermission({ mode: 'read' })) === 'granted') { await scanHandle(h); return; } }
+        catch (e) {
+          refreshPdfUI();
+          setStatus('Could not read the saved folder. Try Reconnect or disconnect and select it again. ' + e.message);
+          return;
+        }
       }
     }
-    refreshPdfUI();
+    refreshPdfUI(); render();
   }
 
   /* ---------- wiring ---------- */

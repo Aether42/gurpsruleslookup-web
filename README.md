@@ -33,6 +33,14 @@ Use **Clear** to reset the search or **Show more** to display additional results
 
 Use **Connect my PDF folder** to match your own copies. A filename can be just the book title, such as `Psionic Powers.pdf`. A subtitle also works when it identifies a single book. GCS page-reference codes and Steve Jackson Games product codes are supported too. When a result has multiple matching PDFs, choose an edition from the **Ref** dropdown, then click **Open** or click the result. **Basic Set: Revised** is selected by default when available.
 
+## Backing up and reconnecting PDFs
+
+After matching your library, open **Manage books** and choose **Save my PDF settings**. Keep the JSON file somewhere private. It contains folder and file names, automatic matches, manual choices, removals and page offsets. It contains no PDFs and grants no access to your files.
+
+If links disappear, try **Reconnect** first, or select the same folder in the same browser profile. The status shows separate counts for PDFs found and indexed books matched. If your choices are still missing, use **Manage books → Load my PDF settings**. Loading replaces your current settings, so save a copy first if you want to keep them.
+
+GRL checks saved paths first, then tries a unique filename in the connected folder. Review these matches if you moved files or changed editions. Under **Only books with no PDF**, use **Browse** to resolve duplicates or reconnect files stored elsewhere. **Use automatic** clears a saved choice and retries the current filename match.
+
 ## Scope and Limitations
 
 - The index covers GURPS Fourth Edition and indexed DFRPG material.
