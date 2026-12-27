@@ -357,7 +357,7 @@
 </dialog>
 <div class="wrap">
   <header class="intro">
-    <p class="tag" id="tagline">Find where any rule lives across GURPS 4th Edition books and supplements.</p>
+    <p class="tag" id="tagline">Find where any rule lives across GURPS 4th Edition books, supplements, and Pyramid Issues.</p>
   </header>
 
   <section class="notice">
@@ -2011,7 +2011,7 @@
     });
     VOCAB = [...STEM.keys()];
     const bookList = counts((r) => r.Book);
-    $('tagline').textContent = `Find where any rule lives across ${pdfBookKeys(bookList.map(([b]) => b)).length} GURPS 4th Edition books and supplements — ${DB.length.toLocaleString()} entries and growing.`;
+    $('tagline').textContent = `Find where any rule lives across ${pdfBookKeys(bookList.map(([b]) => b)).length} GURPS 4th Edition books, supplements, and Pyramid Issues — ${DB.length.toLocaleString()} entries and growing.`;
     cat = MultiSelect($('ms-cat'), 'ms-cat-l', 'categories', counts((r) => r.Category.filter((c) => c !== DF)));
     book = MultiSelect($('ms-book'), 'ms-book-l', 'books', bookList);
     menus.push(cat, book);
